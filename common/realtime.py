@@ -16,6 +16,10 @@ DT_MDL = 0.05  # model
 DT_HW = 0.5  # hardwared and manager
 DT_DMON = 0.05  # driver monitoring
 
+# RK3588 CPU cores (4x A76 big + 4x A55 little)
+BIG_CORES = [0, 1, 2, 3]      # A76 - high performance
+LITTLE_CORES = [4, 5, 6, 7]   # A55 - power efficient
+
 
 class Priority:
   # CORE 2

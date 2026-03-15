@@ -15,6 +15,9 @@ from openpilot.selfdrive.controls.lib.drive_helpers import CONTROL_N, get_accel_
 from openpilot.selfdrive.car.cruise import V_CRUISE_MAX, V_CRUISE_UNSET
 from openpilot.common.swaglog import cloudlog
 
+# EOP: Vision Turn Speed Control
+from openpilot.selfdrive.controls.lib.vtsc import VTSC
+
 LON_MPC_STEP = 0.2  # first step is 0.2s
 A_CRUISE_MAX_VALS = [1.6, 1.2, 0.8, 0.6]
 A_CRUISE_MAX_BP = [0., 10.0, 25., 40.]
@@ -68,6 +71,10 @@ class LongitudinalPlanner:
     self.a_desired_trajectory = np.zeros(CONTROL_N)
     self.j_desired_trajectory = np.zeros(CONTROL_N)
     self.solverExecutionTime = 0.0
+
+    # EOP: VTSC initialization
+    self.vtsc = VTSC()
+    self.vtsc_v_target = None
 
   @staticmethod
   def parse_model(model_msg):
@@ -138,6 +145,12 @@ class LongitudinalPlanner:
 
     if force_slow_decel:
       v_cruise = 0.0
+
+    # EOP: VTSC - Vision Turn Speed Control
+    # Adjust v_cruise based on predicted curve lateral acceleration
+    self.vtsc_v_target, vtsc_state = self.vtsc.update(v_ego, sm['modelV2'])
+    if self.vtsc_v_target is not None and self.vtsc_v_target < v_cruise:
+      v_cruise = self.vtsc_v_target
 
     self.mpc.set_weights(prev_accel_constraint, personality=sm['selfdriveState'].personality)
     self.mpc.set_cur_state(self.v_desired_filter.x, self.a_desired)

@@ -129,4 +129,93 @@ inline static std::unordered_map<std::string, ParamKeyAttributes> keys = {
     {"UptimeOffroad", {PERSISTENT, FLOAT, "0.0"}},
     {"UptimeOnroad", {PERSISTENT, FLOAT, "0.0"}},
     {"Version", {PERSISTENT, STRING}},
+
+    // EOP (EnhancedOpenPilot) Extension Parameters
+    // Stereo and perception
+    {"EOPStereoEnabled", {PERSISTENT, BOOL, "1"}},
+    {"EOPLeftCameraEnabled", {PERSISTENT, BOOL, "0"}},
+    {"EOPRightCameraEnabled", {PERSISTENT, BOOL, "0"}},
+    {"EOPSideCamerasSwapped", {PERSISTENT, BOOL, "0"}},
+    {"EOPGridEnabled", {PERSISTENT, BOOL, "1"}},
+    {"EOPGroundEnabled", {PERSISTENT, BOOL, "1"}},
+
+    // Lateral control
+    {"EOPLatALCC", {PERSISTENT, BOOL, "1"}},
+    {"EOPLatRoadEdgeDetection", {PERSISTENT, BOOL, "1"}},
+    {"EOPLatLCASpeed", {PERSISTENT, INT, "0"}},
+    {"EOPALCCAllowAlways", {PERSISTENT, BOOL, "0"}},
+    {"EOPALCCHoldAtStandstill", {PERSISTENT, BOOL, "0"}},
+    {"EOPALCCBrakeMode", {PERSISTENT, STRING, "Maintain"}},
+    {"EOPDLPCurvesEnabled", {PERSISTENT, BOOL, "1"}},
+    {"EOPDLatMode", {PERSISTENT, STRING, "Auto"}},
+    {"EOPLCAControllerEnabled", {PERSISTENT, BOOL, "1"}},
+    {"EOPSOCControllerEnabled", {PERSISTENT, BOOL, "1"}},
+    {"EOPRedControllerEnabled", {PERSISTENT, BOOL, "1"}},
+    {"EOPAutoLaneChange", {PERSISTENT, BOOL, "0"}},
+    {"EOPLaneChangeDelay", {PERSISTENT, FLOAT, "1.0"}},
+    {"EOPMinimumLaneWidth", {PERSISTENT, FLOAT, "3.0"}},
+    {"EOPOneLaneChange", {PERSISTENT, BOOL, "0"}},
+
+    // Longitudinal control
+    {"EOPLonExtRadar", {PERSISTENT, BOOL, "0"}},
+    {"EOPDLonEnabled", {PERSISTENT, BOOL, "0"}},
+    {"EOPDLonMode", {PERSISTENT, STRING, "Chill"}},
+    {"EOPVTSCEnabled", {PERSISTENT, BOOL, "0"}},
+    {"EOPMTSCEnabled", {PERSISTENT, BOOL, "0"}},
+    {"EOPTSCTargetLatAccel", {PERSISTENT, FLOAT, "1.8"}},
+    {"EOPMapdEnabled", {PERSISTENT, BOOL, "0"}},
+    {"EOPNavEnabled", {PERSISTENT, BOOL, "0"}},
+    {"EOPNavSource", {PERSISTENT, STRING, "None"}},
+    {"EOPTLSCEnabled", {PERSISTENT, BOOL, "0"}},
+    {"EOPTJAEnabled", {PERSISTENT, BOOL, "0"}},
+    {"EOPTJAMaxHoldMinutes", {PERSISTENT, INT, "10"}},
+
+    // Tracking and prediction
+    {"EOPTrackEnabled", {PERSISTENT, BOOL, "1"}},
+    {"EOPPredictEnabled", {PERSISTENT, BOOL, "1"}},
+
+    // Plate detection (optional)
+    {"EOPPlateEnabled", {PERSISTENT, BOOL, "0"}},
+
+    // UI settings
+    {"EOPUIDisplayMode", {PERSISTENT, BOOL, "0"}},
+    {"EOPUIHideHudSpeedKph", {PERSISTENT, INT, "0"}},
+    {"EOPUIRadarTracks", {PERSISTENT, BOOL, "0"}},
+    {"EOPUIRainbow", {PERSISTENT, BOOL, "0"}},
+
+    // Device settings
+    {"EOPDeviceIsRhd", {PERSISTENT, BOOL, "0"}},
+    {"EOPDeviceBeep", {PERSISTENT, BOOL, "1"}},
+    {"EOPDeviceAudibleAlertMode", {PERSISTENT, STRING, "Std"}},
+    {"EOPDeviceAutoShutdownIn", {PERSISTENT, INT, "0"}},
+    {"EOPDeviceModelList", {PERSISTENT, STRING, ""}},
+    {"EOPDeviceModelSelected", {PERSISTENT, STRING, ""}},
+
+    // Camera/Radar hardware paths
+    {"EOPStereoLeftCameraPath", {PERSISTENT, STRING, "/dev/video2"}},
+    {"EOPStereoRightCameraPath", {PERSISTENT, STRING, "/dev/video3"}},
+    {"EOPSideRadarEnabled", {PERSISTENT, BOOL, "0"}},
+    {"EOPSideRadarLeftBus", {PERSISTENT, INT, "2"}},
+    {"EOPSideRadarRightBus", {PERSISTENT, INT, "3"}},
+
+    // Trip statistics
+    {"EOPTripTotalDistance", {PERSISTENT, FLOAT, "0.0"}},
+    {"EOPTripTotalDrives", {PERSISTENT, INT, "0"}},
+    {"EOPTripUptimeOnroad", {PERSISTENT, FLOAT, "0.0"}},
+    {"EOPTripLifetimeEngagementRatio", {PERSISTENT, FLOAT, "0.0"}},
+    {"EOPTripCurrentEngagementRatio", {PERSISTENT, FLOAT, "0.0"}},
+    {"TripA_StartDistance", {PERSISTENT, FLOAT, "0.0"}},
+    {"TripA_StartTime", {PERSISTENT, FLOAT, "0.0"}},
+    {"TripB_StartDistance", {PERSISTENT, FLOAT, "0.0"}},
+    {"TripB_StartTime", {PERSISTENT, FLOAT, "0.0"}},
+    {"TripMode", {PERSISTENT, INT, "0"}},
+
+    // BLE / OBD2
+    {"EOPBluetoothCANInterface", {PERSISTENT, STRING, "can0"}},
+
+    // DVR recording (recordd)
+    {"EOPRecordEnabled",     {PERSISTENT, BOOL, "1"}},
+    {"EOPRecordDurationMin", {PERSISTENT, INT, "5"}},
+    {"EOPRecordSnapOnCrash", {PERSISTENT, BOOL, "1"}},
+    {"EOPRecordSnap",        {PERSISTENT, BOOL, "0"}},
 };

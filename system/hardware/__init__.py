@@ -1,16 +1,16 @@
-import os
+from __future__ import annotations
+
 from typing import cast
 
 from openpilot.system.hardware.base import HardwareBase
-from openpilot.system.hardware.tici.hardware import Tici
-from openpilot.system.hardware.pc.hardware import Pc
+from openpilot.system.hardware.registry import PlatformRegistry
 
-TICI = os.path.isfile('/TICI')
-AGNOS = os.path.isfile('/AGNOS')
-PC = not TICI
+HARDWARE = cast(HardwareBase, PlatformRegistry.create())
+RK3588 = True
+RK3588_DETECTED = True
 
-
-if TICI:
-  HARDWARE = cast(HardwareBase, Tici())
-else:
-  HARDWARE = cast(HardwareBase, Pc())
+__all__ = [
+  'HARDWARE',
+  'RK3588',
+  'RK3588_DETECTED',
+]

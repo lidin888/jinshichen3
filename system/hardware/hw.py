@@ -1,10 +1,26 @@
 import os
-import platform
 from pathlib import Path
 
-from openpilot.system.hardware import PC
-
 DEFAULT_DOWNLOAD_CACHE_ROOT = "/tmp/comma_download_cache"
+
+# Direct RK3588 storage — no HAL indirection needed for single-platform target
+try:
+  from openpilot.common.hardware.rk3588.storage import get_storage_root as _rk3588_get_storage_root
+  STORAGE_MANAGER_AVAILABLE = True
+except ImportError:
+  STORAGE_MANAGER_AVAILABLE = False
+
+  def _rk3588_get_storage_root():
+    return None
+
+
+def get_storage_root():
+  """Get storage root directory (SD card or internal eMMC)."""
+  try:
+    return _rk3588_get_storage_root()
+  except Exception:
+    return None
+
 
 class Paths:
   @staticmethod
@@ -13,19 +29,32 @@ class Paths:
 
   @staticmethod
   def log_root() -> str:
+    """Get log root directory (SD card or fallback to internal storage).
+
+    Priority:
+    1. LOG_ROOT environment variable
+    2. SD card mount point (via storage manager)
+    3. Internal storage fallback (/data/media/0/realdata/)
+    """
     if os.environ.get('LOG_ROOT', False):
       return os.environ['LOG_ROOT']
-    elif PC:
-      return str(Path(Paths.comma_home()) / "media" / "0" / "realdata")
-    else:
-      return '/data/media/0/realdata/'
+
+    # Use storage manager if available (SD card with fallback)
+    storage_root = get_storage_root()
+    if storage_root is not None:
+      try:
+        log_dir = storage_root / "realdata"
+        log_dir.mkdir(parents=True, exist_ok=True)
+        return str(log_dir)
+      except Exception:
+        pass  # Fall through to default
+
+    return '/data/media/0/realdata/'
 
   @staticmethod
   def swaglog_root() -> str:
-    if PC:
-      return os.path.join(Paths.comma_home(), "log")
-    else:
-      return "/data/log/"
+    """Get system log directory (always on internal storage for safety)."""
+    return "/data/log/"
 
   @staticmethod
   def swaglog_ipc() -> str:
@@ -39,27 +68,55 @@ class Paths:
 
   @staticmethod
   def persist_root() -> str:
-    if PC:
-      return os.path.join(Paths.comma_home(), "persist")
-    else:
-      return "/persist/"
+    return "/persist/"
 
   @staticmethod
   def stats_root() -> str:
-    if PC:
-      return str(Path(Paths.comma_home()) / "stats")
-    else:
-      return "/data/stats/"
+    """Get stats directory (SD card or fallback to internal storage)."""
+    storage_root = get_storage_root()
+    if storage_root is not None:
+      try:
+        stats_dir = storage_root / "stats"
+        stats_dir.mkdir(parents=True, exist_ok=True)
+        return str(stats_dir)
+      except Exception:
+        pass
+    return "/data/stats/"
 
   @staticmethod
   def config_root() -> str:
-    if PC:
-      return Paths.comma_home()
-    else:
-      return "/tmp/.comma"
+    return "/tmp/.comma"
 
   @staticmethod
   def shm_path() -> str:
-    if PC and platform.system() == "Darwin":
-      return "/tmp"  # This is not really shared memory on macOS, but it's the closest we can get
     return "/dev/shm"
+
+  @staticmethod
+  def external_record_root() -> str:
+    """
+    Preferred base directory for persistent recorder outputs (loopd/crashd).
+
+    Priority:
+    1. RECORD_ROOT or EOP_RECORD_ROOT environment variables
+    2. SD card mount point (via storage manager) + "crashes"
+    3. /media/<user>/eop_recorder fallback
+
+    With storage manager, automatically uses SD card if available.
+    """
+    for env_var in ("RECORD_ROOT", "EOP_RECORD_ROOT"):
+      if env_var in os.environ:
+        return os.environ[env_var]
+
+    # Use storage manager for SD card support
+    storage_root = get_storage_root()
+    if storage_root is not None:
+      try:
+        crash_dir = storage_root / "crashes"
+        crash_dir.mkdir(parents=True, exist_ok=True)
+        return str(crash_dir)
+      except Exception:
+        pass
+
+    # Fallback to traditional path
+    username = Path.home().name or "comma"
+    return str(Path("/media") / username / "eop_recorder")

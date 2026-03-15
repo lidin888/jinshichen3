@@ -7,6 +7,10 @@ NetworkType = log.DeviceState.NetworkType
 NetworkStrength = log.DeviceState.NetworkStrength
 
 class Pc(HardwareBase):
+  @staticmethod
+  def detect() -> bool:
+    return False
+
   def get_os_version(self):
     return None
 

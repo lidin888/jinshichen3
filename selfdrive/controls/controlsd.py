@@ -37,7 +37,8 @@ class Controls:
 
     self.sm = messaging.SubMaster(['liveParameters', 'liveTorqueParameters', 'modelV2', 'selfdriveState',
                                    'liveCalibration', 'livePose', 'longitudinalPlan', 'carState', 'carOutput',
-                                   'driverMonitoringState', 'onroadEvents', 'driverAssistance'], poll='selfdriveState')
+                                   'driverMonitoringState', 'onroadEvents', 'driverAssistance',
+                                   'enhancedTrajectory'], poll='selfdriveState')  # EOP: pathd collision avoidance
     self.pm = messaging.PubMaster(['carControl', 'controlsState'])
 
     self.steer_limited_by_safety = False
@@ -90,10 +91,30 @@ class Controls:
     CC = car.CarControl.new_message()
     CC.enabled = self.sm['selfdriveState'].enabled
 
+    # EOP: ALCC (Always Lane Centering Control)
+    alcc_enabled = self.params.get_bool("EOPLatALCC")
+    alcc_always = self.params.get_bool("EOPALCCAllowAlways")
+    
+    # Proven safety checks from dragonpilot
+    calibrated = self.sm['liveCalibration'].calStatus == log.LiveCalibrationData.Status.calibrated
+    gear_ok = CS.gearShifter not in (car.CarState.GearShifter.park, car.CarState.GearShifter.neutral, car.CarState.GearShifter.reverse)
+    safety_ok = not CS.seatbeltUnlatched and not CS.doorOpen
+    
+    alcc_active = alcc_enabled and calibrated and gear_ok and safety_ok and \
+                  (self.sm['selfdriveState'].enabled or alcc_always)
+
     # Check which actuators can be enabled
     standstill = abs(CS.vEgo) <= max(self.CP.minSteerSpeed, 0.3) or CS.standstill
-    CC.latActive = self.sm['selfdriveState'].active and not CS.steerFaultTemporary and not CS.steerFaultPermanent and \
-                   (not standstill or self.CP.steerAtStandstill)
+    
+    # Standard active or ALCC (always active when moving)
+    CC.latActive = (self.sm['selfdriveState'].active or alcc_active) and \
+                   not CS.steerFaultTemporary and not CS.steerFaultPermanent and \
+                   (not standstill or self.CP.steerAtStandstill or self.params.get_bool("EOPALCCHoldAtStandstill"))
+
+    # Inhibit ALCC if user is actively steering (soft override)
+    if alcc_active and not self.sm['selfdriveState'].active and abs(CS.steeringTorque) > 1.0:
+      CC.latActive = False
+
     CC.longActive = CC.enabled and not any(e.overrideLongitudinal for e in self.sm['onroadEvents']) and self.CP.openpilotLongitudinalControl
 
     actuators = CC.actuators
@@ -112,6 +133,16 @@ class Controls:
     # accel PID loop
     pid_accel_limits = self.CI.get_pid_accel_limits(self.CP, CS.vEgo, CS.vCruise * CV.KPH_TO_MS)
     actuators.accel = float(self.LoC.update(CC.longActive, CS, long_plan.aTarget, long_plan.shouldStop, pid_accel_limits))
+
+    # EOP: pathd collision avoidance — clamp accel based on enhancedTrajectory
+    if CC.longActive and self.sm.valid.get('enhancedTrajectory', False):
+      et = self.sm['enhancedTrajectory']
+      alert = et.trajectoryAlertLevel
+      if alert == "critical":
+        actuators.accel = min(actuators.accel, -3.0)   # Emergency brake
+      elif alert == "warning" and et.speedAdjustment and et.speedAdjustment[0] < -0.1:
+        # speedAdjustment is m/s² (pathd divides Δv by ACCEL_RESPONSE_TIME=1.0s)
+        actuators.accel = min(actuators.accel, max(et.speedAdjustment[0], -2.0))
 
     # Steering PID loop and lateral MPC
     # Reset desired curvature to current to avoid violating the limits on engage

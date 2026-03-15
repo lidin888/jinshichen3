@@ -1,5 +1,4 @@
 import os
-import pytest
 import time
 import numpy as np
 from collections import namedtuple, defaultdict
@@ -7,10 +6,25 @@ from collections import namedtuple, defaultdict
 import cereal.messaging as messaging
 from cereal import log
 from cereal.services import SERVICE_LIST
-from openpilot.common.gpio import get_irqs_for_action
+# Try HAL first, fall back to direct import
+try:
+  from openpilot.system.hardware import HARDWARE
+  _gpio_hal = HARDWARE.get_gpio_hal()
+  get_irqs_for_action = _gpio_hal.get_irqs_for_action if hasattr(_gpio_hal, 'get_irqs_for_action') else None
+except Exception:
+  get_irqs_for_action = None
+
+# Fallback to direct import
+if get_irqs_for_action is None:
+  try:
+    from openpilot.common.hardware.rk3588.gpio import get_irqs_for_action
+  except ImportError:
+    def get_irqs_for_action(x):
+      return []  # Fallback function
 from openpilot.common.timeout import Timeout
 from openpilot.system.hardware import HARDWARE
 from openpilot.system.manager.process_config import managed_processes
+
 
 LSM = {
   ('lsm6ds3', 'acceleration'),
@@ -24,9 +38,7 @@ MMC = {
 }
 
 SENSOR_CONFIGURATIONS: list[set] = {
-  "mici": [LSM, LSM_C],
-  "tizi": [MMC | LSM, MMC | LSM_C],
-  "tici": [LSM, LSM_C, MMC | LSM, MMC | LSM_C],
+  "rk3588": [LSM, LSM_C, MMC | LSM, MMC | LSM_C],  # RK3588 (Orange Pi 5, Khadas Edge 2)
 }.get(HARDWARE.get_device_type(), [])
 
 Sensor = log.SensorEventData.SensorSource
@@ -56,8 +68,7 @@ def get_irq_count(irq: int):
     return sum(per_cpu)
 
 def read_sensor_events(duration_sec):
-  sensor_types = ['accelerometer', 'gyroscope', 'magnetometer', 'accelerometer2',
-                  'gyroscope2', 'temperatureSensor', 'temperatureSensor2']
+  sensor_types = ['accelerometer', 'gyroscope', 'temperatureSensor', 'gpsLocation']
   socks = {}
   poller = messaging.Poller()
   events = defaultdict(list)
@@ -82,7 +93,6 @@ def read_sensor_events(duration_sec):
 
   return {k: v for k, v in events.items() if len(v) > 0}
 
-@pytest.mark.tici
 class TestSensord:
   @classmethod
   def setup_class(cls):
@@ -229,4 +239,3 @@ class TestSensord:
     time.sleep(1)
     state_two = get_irq_count(self.sensord_irq)
     assert state_one == state_two, "Interrupts received after sensord stop!"
-

@@ -64,7 +64,9 @@ function install_ubuntu_common_requirements() {
     libqt5serialbus5-dev  \
     libqt5x11extras5-dev \
     libqt5opengl5-dev \
-    xvfb
+    xvfb \
+    python3-dbus \
+    python3-gi
 }
 
 # Install Ubuntu 24.04 LTS packages

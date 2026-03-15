@@ -1,0 +1,127 @@
+models:
+  # Main forward camera models (RKNN - RK3588 Main NPU)
+  - id: vision_model
+    task: vision
+    backend: rknn
+    path: selfdrive/modeld/models/driving_vision.rknn
+    onnx_source: selfdrive/modeld/models/driving_vision.onnx
+    input_size: [512, 256]
+    priority: 0
+    cores: "0"
+    metadata:
+      model_type: supercombo
+      outputs: ["path", "lane_lines", "road_edges", "lead"]
+      convert: "rknn-toolkit2: onnx → rknn  (driving_vision.onnx → driving_vision.rknn)"
+
+  - id: policy_model
+    task: policy
+    backend: rknn
+    path: selfdrive/modeld/models/driving_policy.rknn
+    onnx_source: selfdrive/modeld/models/driving_policy.onnx
+    input_size: [512, 256]
+    priority: 0
+    cores: "2"
+    metadata:
+      model_type: supercombo
+      outputs: ["desired_curvature", "desired_speed"]
+      convert: "rknn-toolkit2: onnx → rknn  (driving_policy.onnx → driving_policy.rknn)"
+
+  # ADAS Enhancement Specialist Models
+  - id: sceneseg
+    task: segmentation
+    backend: rknn
+    path: selfdrive/modeld/models/sceneseg_lite_rk3588.rknn
+    input_size: [512, 288]
+    priority: 1
+    cores: "1"
+    metadata:
+      model_type: semantic_segmentation
+      description: Dynamic Object Specialist (Bikes, Cars, Barriers)
+
+  - id: ppliteseg
+    task: segmentation
+    backend: rknn
+    path: selfdrive/modeld/models/pp_liteseg_320_rk3588.rknn
+    input_size: [320, 320]
+    priority: 1
+    cores: "1"
+    metadata:
+      model_type: semantic_segmentation
+      description: Road Specialist (Drivable Area) — Core 1 shared with SceneSeg
+      runs_on_cameras: ["stereo_right"]
+
+  - id: pothole
+    task: detection
+    backend: axcl
+    path: selfdrive/modeld/models/ZiaPratama_Yolov8_Pothole.axmodel
+    input_size: [640, 640]
+    priority: 2
+    metadata:
+      yolo_format: yolov8
+      obj_threshold: 0.4
+      nms_threshold: 0.5
+      classes: ["pothole"]
+      runs_on_cameras: ["stereo", "left", "right"]
+
+  # NOTE: License plate detection removed per AGENTS.md
+  # The model config is kept for reference but NOT USED
+  # - id: license_plate
+  #   task: detection
+  #   backend: axcl
+  #   path: selfdrive/modeld/models/tiny_yolov4_license_plate_ax650n.axmodel
+  #   input_size: [416, 416]
+  #   priority: 3
+  #   metadata:
+  #     yolo_format: yolov4
+  #     obj_threshold: 0.5
+  #     nms_threshold: 0.45
+  #     classes: ["license_plate"]
+  #     runs_on_vehicle_crops: true
+  #     # NOTE: subscribed_streams outdated - stereoObjects empty, griddObjects doesn't exist
+  #     subscribed_streams: ["stereoObjects", "leftObjects", "rightObjects"]
+  #     publishes: "gridObjects"  # NOTE: was "griddObjects" - typo
+
+  # Blindspot camera models (AXCL - AX650N PCIe accelerator)
+  # NOTE: No sided daemon - these would run in gridd if AX650N present
+  - id: blindspot_yolo
+    task: detection
+    backend: axcl
+    path: selfdrive/modeld/models/yolov11m_ax650n.axmodel
+    input_size: [640, 640]
+    priority: 4
+    metadata:
+      yolo_format: yolov8
+      obj_threshold: 0.25
+      nms_threshold: 0.45
+
+  - id: blindspot_depth
+    task: depth_estimation
+    backend: axcl
+    path: selfdrive/modeld/models/depth_anything_v2_vits_ax650.axmodel
+    input_size: [384, 640]
+    priority: 5
+    metadata:
+      scale_factor: 1.0
+      min_depth: 0.1
+      max_depth: 80.0
+
+  - id: blindspot_seg
+    task: segmentation
+    backend: axcl
+    path: selfdrive/modeld/models/pp_liteseg_ax650n.axmodel
+    input_size: [512, 512]
+    priority: 6
+    metadata:
+      num_classes: 19
+      class_names: ["road", "sidewalk", "building", "wall", "fence", "pole", "traffic_light", "traffic_sign", "vegetation", "terrain", "sky", "person", "rider", "car", "truck", "bus", "train", "motorcycle", "bicycle"]
+
+  # NOTE: Lidar/voxeld processing - NOT IMPLEMENTED
+  # These models require voxeld daemon which was never created
+  # Kept for reference only
+  #
+  # Lidar processing models (HAILO - HAILO M8 PCIe accelerator)
+  # - id: pointpillars
+  #   task: detection
+  #   backend: hailo
+  #   path: selfdrive/voxeld/models/pointpillars.hef  # NOTE: voxeld/ doesn't exist
+  #   ...

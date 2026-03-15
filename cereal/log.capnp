@@ -127,9 +127,7 @@ struct OnroadEvent @0xc4fa6047f024e718 {
     espActive @90;
     personalityChanged @91;
     aeb @92;
-    userBookmark @95;
-    excessiveActuation @96;
-    audioFeedback @97;
+    excessiveActuation @95;
 
     soundsUnavailableDEPRECATED @47;
   }
@@ -171,16 +169,9 @@ struct InitData {
   commands @19 :Map(Text, Data);
 
   wallTimeNanos @20 :UInt64;
-
   enum DeviceType {
     unknown @0;
-    neo @1;
-    chffrAndroid @2;
-    chffrIos @3;
-    tici @4;
-    pc @5;
-    tizi @6;
-    mici @7;
+    rk3588 @1;
   }
 
   struct PandaInfo {
@@ -291,6 +282,7 @@ struct FrameData {
     ar0231 @1;
     ox03c10 @2;
     os04c10 @3;
+    gc4653 @4;
   }
 
   frameLengthDEPRECATED @3 :Int32;
@@ -482,6 +474,9 @@ struct DeviceState @0xa4d8b5af2aa492eb {
   memoryUsagePercent @19 :Int8;
   gpuUsagePercent @33 :Int8;
   cpuUsagePercent @34 :List(Int8);  # per-core cpu usage
+  externalStoragePresent @50 :Bool;
+  externalStorageFreePercent @51 :Float32;
+  externalStoragePath @52 :Text;
 
   # power
   offroadPowerUsageUwh @23 :UInt32;
@@ -771,6 +766,479 @@ struct RadarState @0x9a185389d6fdd05f {
   radarErrorsDEPRECATED @12 :List(Car.RadarData.ErrorDEPRECATED);
 }
 
+# ******* multi-camera object tracking @ 20hz *******
+
+struct CameraObject @0xf3d1e4a9b2c5d6e7 {
+  trackId @0 :UInt64;
+  dRel @1 :Float32;
+  yRel @2 :Float32;
+  vRel @3 :Float32;
+  prob @4 :Float32;
+  x @5 :List(Float32);
+  y @6 :List(Float32);
+  v @7 :List(Float32);
+  xStd @8 :Float32;
+  yStd @9 :Float32;
+  vStd @10 :Float32;
+  depthSource @11 :DepthSource = unknown;  # How depth was computed
+  obstacleType @12 :ObstacleType = unknown;   # Type of obstacle (for control strategy)
+  trafficLightState @13 :TrafficLightState = unknown;  # Classified signal color (if traffic light)
+  trafficLightConfidence @14 :Float32;  # Confidence for the classified traffic light state
+
+  enum DepthSource {
+    bboxCenter @0;          # Fallback: depth from bbox center (legacy, less accurate for overlapping objects)
+    maskMedian @1;          # Preferred: median depth from segmentation mask pixels (accurate for overlapping objects)
+    stereoTriangulation @2; # Future: direct triangulation from dual stereo views
+    unknown @3;             # Unspecified depth source (legacy / not set)
+  }
+
+  enum ObstacleType {
+    unknown @0;       # Unknown/unclassified obstacle
+    vehicle @1;       # Vehicle (car, truck, bus, van)
+    motorcycle @2;    # Motorcycle, scooter, bicycle
+    person @3;        # Person, pedestrian, cyclist
+    animal @4;        # Dog, cat, cow, buffalo, elephant (common in Thailand)
+    bump @5;          # Small bump on road (< 15cm height from depth)
+    speedBump @6;     # Speed bump (long + wide geometry)
+    debris @7;        # Small debris/object on road
+    cone @8;          # Traffic cone, barrier, construction marker
+    tollGate @9;      # Highway toll gate/barrier (vertical obstacle from voxel, height > 1.5m)
+    trafficLight @10; # Traffic signal head detected via stereo YOLO + classifier
+  }
+
+  enum TrafficLightState {
+    unknown @0;   # Not classified / not a traffic signal
+    red @1;       # Red light lit
+    yellow @2;    # Yellow/amber light lit
+    green @3;     # Green light lit
+  }
+}
+
+struct StereoObjects @0xa1b2c3d4e5f67890 {
+  # Objects from stereo pair (left+right front cameras with depth)
+  objects @0 :List(CameraObject);
+}
+
+struct LeftObjects @0xb2c3d4e5f6789012 {
+  # Objects from left helper camera
+  objects @0 :List(CameraObject);
+}
+
+struct RightObjects @0xc3d4e5f678901234 {
+  # Objects from right helper camera
+  objects @0 :List(CameraObject);
+}
+
+# ******* voxel objects @ 15hz *******
+
+struct VoxelObject @0xd5e6f7a8b9c01234 {
+  # Tracked voxel cluster (unknown obstacle from depth point cloud)
+  # Combines: spatial voxel clustering + temporal SORT tracking
+
+  trackId @0 :Int32;           # Stable ID across frames (-1 = untracked)
+  dRel @1 :Float32;            # Longitudinal distance (meters, forward is positive)
+  yRel @2 :Float32;            # Lateral distance (meters, left is positive)
+  vRel @3 :Float32;            # Relative velocity (m/s, approaching is negative)
+
+  prob @4 :Float32;            # Detection confidence (0.0-1.0)
+
+  # 3D extent in camera frame
+  extent @5 :List(Float32);    # [width_x, height_y, length_z] in meters
+
+  # 2D pixel bounds (for visualization)
+  x @6 :List(Float32);         # [x_min, x_max] in pixels
+  y @7 :List(Float32);         # [y_min, y_max] in pixels
+
+  # Tracking metadata
+  age @8 :UInt32;              # Frames since first detection
+  hits @9 :UInt32;             # Total detections (not missed)
+  timeSinceUpdate @10 :Float32; # Seconds since last matched detection
+
+  # Uncertainty
+  xStd @11 :Float32;           # Longitudinal uncertainty (meters)
+  yStd @12 :Float32;           # Lateral uncertainty (meters)
+  vStd @13 :Float32;           # Velocity uncertainty (m/s)
+
+  # Classification (geometry-based heuristics)
+  obstacleType @14 :CameraObject.ObstacleType = unknown;
+
+  # Fusion metadata
+  suppressedByYolo @15 :Bool;  # True if overlaps YOLO detection (not published)
+}
+
+struct VoxelObjects @0xe7f8a9b0c1d2e3f4 {
+  # Tracked unknown obstacles from voxel clustering
+  # Published by voxeld daemon at 15Hz
+
+  timestamp @0 :UInt64;        # Monotonic time (nanoseconds)
+  objects @1 :List(VoxelObject);
+
+  # Statistics
+  totalClusters @2 :UInt32;    # Raw voxel clusters detected
+  yoloSuppressed @3 :UInt32;   # Clusters suppressed by YOLO overlap
+  tracked @4 :UInt32;          # Clusters with stable trackIds
+}
+
+# ******* stereo ground @ 15hz *******
+
+struct Point2D @0xa1b2c3d4e5f6a7b8 {
+  x @0 :Float32;
+  y @1 :Float32;
+}
+
+struct StereoGround @0xf7e8d9c1b2a3f4e5 {
+  # Ground (drivable surface) from stereo depth + road segmentation fusion
+  # Combines: PP-LiteSeg road mask + valid stereo depth + height analysis
+  # Missing stereo depth = pothole/hole (implicitly non-ground)
+
+  timestamp @0 :UInt64;  # Monotonic time (nanoseconds)
+
+  # Lateral boundaries at fixed forward distances (for trajectory planning)
+  leftBoundary @1 :List(Float32);   # Left edge at [0,5,10,15,20,25,30]m (meters, lateral offset)
+  rightBoundary @2 :List(Float32);  # Right edge at [0,5,10,15,20,25,30]m (meters, lateral offset)
+
+  # Forward distance constraints
+  minGroundDistance @3 :Float32;  # Closest non-ground obstacle/edge (meters, for emergency braking)
+  maxGroundDistance @4 :Float32;  # Farthest visible ground surface (meters)
+  groundWidth @5 :Float32;        # Average ground lane width (meters)
+
+  # Confidence map (downsampled 4x for efficiency: 320×180)
+  confidenceMap @6 :Data;           # Flattened uint8 array (0-255 confidence per pixel)
+  confidenceMapShape @7 :List(UInt16);  # [height, width] of confidence map
+
+  # Data source flags
+  hasStereoDepth @8 :Bool;      # Stereo depth map available
+  hasSegmentation @9 :Bool;     # PP-LiteSeg road segmentation available
+  hasGroundPlane @10 :Bool;     # Ground plane estimation successful
+
+  # Segmentation mask (PP-LiteSeg output)
+  segmentationMask @11 :Data;              # Flattened uint8 array (Cityscapes class IDs 0-18)
+  segmentationMaskShape @12 :List(UInt16); # [height, width] of segmentation mask
+
+  # OccupancyGrid fusion results (from SceneSeg + PP-LiteSeg + stereo depth)
+  bikeHazard @13 :Bool;         # Bike/object cut-in imminent into safety corridor
+  drivableLimitM @14 :Float32;  # Closest hazard distance in driving path (meters)
+  occupancyDetected @15 :Bool;  # Any occupancy detected in safety corridor
+}
+
+enum OccupancyGridEncoding @0x9e5a4c3d2b1a0f00 {
+  probability @0;  # uint8 0-255 == 0-100% occupancy
+  cost @1;         # uint16 (little endian) accumulated navigation cost
+  mask @2;         # bitmask (uint8 per cell)
+}
+
+struct OccupancyGridLayer @0x8f7e6d5c4b3a2910 {
+  name @0 :Text;                         # Layer identifier (e.g. "occupancy")
+  encoding @1 :OccupancyGridEncoding;    # Interpretation of raw bytes
+  data @2 :Data;                         # Flattened row-major array
+  scale @3 :Float32;                     # Multiply raw value by scale
+  offset @4 :Float32;                    # Then add offset (metric conversion)
+}
+
+# Grid objects from gridd (occupancy grid fusion)
+struct GridObjects @0xd4c3b2a1908f7e6d {
+  # Ego-centric 2D occupancy grid for path planning (following *Objects naming pattern)
+  # Published by gridd daemon - fuses multi-camera obstacle detections into grid
+
+  timestamp @0 :UInt64;   # Monotonic time (ns)
+  frameId @1 :UInt32;     # Sequential frame counter
+
+  resolution @2 :Float32; # Cell size in metres (default 1.0)
+  width @3 :UInt16;       # Number of columns (lateral)
+  height @4 :UInt16;      # Number of rows (forward)
+  originX @5 :Float32;    # Grid origin relative to ego (meters, lateral)
+  originY @6 :Float32;    # Grid origin relative to ego (meters, forward)
+  yaw @7 :Float32;        # Heading of grid frame w.r.t vehicle (radians)
+
+  decayTime @8 :Float32;  # Exponential decay time constant (seconds)
+
+  layers @9 :List(OccupancyGridLayer);  # Occupancy / cost / semantic layers
+
+  # Bitmask of contributing sources (1=stereo, 2=left, 4=right, 8=tracked, 16=model, 32=nav)
+  sourceFlags @10 :UInt32;
+}
+
+struct FusedObjects @0xe5f678901234567a {
+  mdMonoTime @0 :UInt64;
+  carStateMonoTime @1 :UInt64;
+  objects @2 :List(FusedObject);
+
+  struct FusedObject {
+    trackId @0 :UInt64;
+    dRel @1 :Float32;
+    yRel @2 :Float32;
+    vRel @3 :Float32;
+    vLead @4 :Float32;
+    vLeadK @5 :Float32;
+    aLeadK @6 :Float32;
+    status @7 :Bool;
+    measured @8 :Bool;
+    cameraSources @9 :List(Text);
+    viewDirection @10 :Text;
+    extrapolated @11 :Bool;
+    aRel @12 :Float32;
+    prob @13 :Float32;
+    stationary @14 :Bool;
+    oncoming @15 :Bool;
+  }
+}
+
+# Tracked objects with predicted trajectories
+struct TrackedObjects @0xa1b2c3d4e5f67891 {
+  mdMonoTime @0 :UInt64;
+  carStateMonoTime @1 :UInt64;
+  objects @2 :List(TrackedObject);
+
+  struct TrackedObject {
+    trackId @0 :UInt64;
+    prob @1 :Float32;
+    dRel @2 :Float32;
+    yRel @3 :Float32;
+    vRel @4 :Float32;
+
+    # Predicted trajectory over time [0, 0.5, 1, 2, 3, 4, 5]s
+    t @5 :List(Float32);
+    x @6 :List(Float32);
+    y @7 :List(Float32);
+    v @8 :List(Float32);
+    a @9 :List(Float32);
+    xStd @10 :List(Float32);
+    yStd @11 :List(Float32);
+    vStd @12 :List(Float32);
+    aStd @13 :List(Float32);
+
+    cameraSources @14 :List(Text);
+    measured @15 :Bool;
+    aRel @16 :Float32;
+    stationary @17 :Bool;
+    oncoming @18 :Bool;
+    occluded @19 :Bool = false;  # True if track not detected this frame but kept alive via prediction (e.g., behind another vehicle)
+    
+    # Collision monitoring data - for direct controlsd consumption
+    timeToCollision @20 :Float32 = 999.0;  # seconds, 999 = no collision threat
+    collisionThreatLevel @21 :Int8 = 0;    # 0=none, 1=warning, 2=critical
+  }
+}
+
+# Predicted trajectories derived from tracked objects
+struct PredictedObjects @0xa1b2c3d4e5f67892 {
+  mdMonoTime @0 :UInt64;
+  carStateMonoTime @1 :UInt64;
+  objects @2 :List(PredictedObject);
+
+  struct PredictedObject {
+    trackId @0 :UInt64;
+    prob @1 :Float32;
+    dRel @2 :Float32;
+    yRel @3 :Float32;
+    vRel @4 :Float32;
+
+    t @5 :List(Float32);
+    x @6 :List(Float32);
+    y @7 :List(Float32);
+    v @8 :List(Float32);
+    a @9 :List(Float32);
+    xStd @10 :List(Float32);
+    yStd @11 :List(Float32);
+    vStd @12 :List(Float32);
+    aStd @13 :List(Float32);
+
+    cameraSources @14 :List(Text);
+    measured @15 :Bool;
+    aRel @16 :Float32;
+    stationary @17 :Bool;
+    oncoming @18 :Bool;
+  }
+}
+
+# Ground objects from groundd (static ground-level detections)
+struct GroundObjects @0xa1b2c3d4e5f67893 {
+  mdMonoTime @0 :UInt64;
+  carStateMonoTime @1 :UInt64;
+  objects @2 :List(GroundObject);
+  roadSurface @3 :RoadSurface;
+  roadGeometry @4 :RoadGeometry;
+
+  struct GroundObject {
+    trackId @0 :UInt64;
+    prob @1 :Float32;
+    dRel @2 :Float32;
+    yRel @3 :Float32;
+    vRel @4 :Float32;
+
+    x @5 :List(Float32);
+    y @6 :List(Float32);
+    xStd @7 :Float32;
+    yStd @8 :Float32;
+
+    groundType @9 :GroundType;
+    depth @10 :Float32;
+    width @11 :Float32;
+    length @12 :Float32;
+
+    cameraSources @13 :List(Text);
+    measured @14 :Bool;
+    stationary @15 :Bool;
+
+    # Traffic light classification (for trafficLight groundType)
+    trafficLightState @16 :TrafficLightState;
+    trafficLightConfidence @17 :Float32;
+
+    enum TrafficLightState {
+      unknown @0;
+      red @1;
+      yellow @2;
+      green @3;
+    }
+  }
+  
+  struct RoadSurface {
+    drivableProb @0 :Float32;
+    condition @1 :GroundType;
+    roughness @2 :Float32;  # 0.0 = smooth, 1.0 = very rough
+  }
+
+  struct RoadGeometry {
+    # Road edges (analogous to modelV2.roadEdges)
+    roadEdges @0 :List(XYZTData);        # [left, right] boundaries
+    roadEdgeConfidence @1 :Float32;      # 0.0 - 1.0
+
+    # Lane lines (polynomial curves compatible with modelV2.laneLines)
+    laneLines @2 :List(XYZTData);        # [left, right] polynomial curves
+    laneLineConfidence @3 :List(Float32);
+
+    # Metadata
+    detectionSource @4 :DetectionSource;
+    validRange @5 :Float32;              # Max reliable distance (meters)
+
+    # Vision cross-validation
+    visionAgreement @6 :Float32;
+
+    # Stop lines (straight Hough lines for TLSC)
+    stopLines @7 :List(StopLine);
+
+    enum DetectionSource {
+      unknown @0;
+      segmentation @1;    # PP-LiteSeg only
+      depth @2;           # Depth-based edge detection
+      hybrid @3;          # Segmentation + depth fusion + Hough
+    }
+
+    struct StopLine {
+      # Straight line geometry (pixel coordinates)
+      x1 @0 :Int32;
+      y1 @1 :Int32;
+      x2 @2 :Int32;
+      y2 @3 :Int32;
+      length @4 :Float32;
+      prob @5 :Float32;      # Detection confidence
+
+      # 3D position estimate (meters in device frame)
+      distance @6 :Float32;   # Distance to stop line (forward, meters)
+      lateralOffset @7 :Float32;  # Lateral offset from center (meters)
+
+      trackId @8 :UInt64;     # Persistent tracking ID
+    }
+  }
+
+  enum GroundType {
+    unknown @0;
+    smooth @1;      # Normal asphalt/concrete
+    rough @2;       # Rough surface, minor bumps
+    pothole @3;     # Pothole or major depression
+    crack @4;       # Surface crack
+    bump @5;        # Speed bump or raised area
+    wet @6;         # Wet surface
+    icy @7;         # Icy/slippery surface
+    debris @8;      # Debris on surface
+  }
+}
+
+# Line detection results from lined daemon
+# Hybrid approach: Hough lines for stop lines + Polynomial curves for lane lines
+struct LineObjects @0xc3d4e5f67890ab12 {
+  mdMonoTime @0 :UInt64;
+  carStateMonoTime @1 :UInt64;
+  frameCount @2 :UInt32;
+  processingTimeMs @3 :Float32;
+
+  # Stop lines (straight Hough lines for TLSC)
+  stopLines @4 :List(StopLine);
+
+  # Lane lines (polynomial curves compatible with modelV2.laneLines)
+  # Format: [left, right] polynomial paths (33 points each)
+  laneLines @5 :List(XYZTData);        # Compatible with modelV2 format
+  laneLinesProb @6 :List(Float32);     # Confidence per lane line [left, right]
+
+  struct StopLine {
+    # Straight line geometry (pixel coordinates)
+    x1 @0 :Int32;
+    y1 @1 :Int32;
+    x2 @2 :Int32;
+    y2 @3 :Int32;
+    length @4 :Float32;
+    prob @5 :Float32;      # Detection confidence
+
+    # 3D position estimate (meters in device frame)
+    distance @6 :Float32;   # Distance to stop line (forward, meters)
+    lateralOffset @7 :Float32;  # Lateral offset from center (meters)
+
+    trackId @8 :UInt64;     # Persistent tracking ID
+  }
+}
+
+# Enhanced trajectory considering all tracked objects
+struct EnhancedTrajectory @0xb2c3d4e5f6789013 {
+  t @0 :List(Float32);
+  x @1 :List(Float32);
+  y @2 :List(Float32);
+  z @3 :List(Float32);
+  v @4 :List(Float32);
+  orientation @5 :List(Float32);
+
+  lateralAdjustment @6 :List(Float32);
+  speedAdjustment @7 :List(Float32);
+  numObjectsConsidered @8 :UInt32;
+  convoyActiveDEPRECATED @9 :Bool;
+  convoyLaneChangeHintDEPRECATED @10 :ConvoyLaneChangeHint;
+  convoyConfidenceDEPRECATED @11 :Float32;
+  convoyRequiresSignalDEPRECATED @12 :Bool;
+  convoyBlockedDEPRECATED @13 :Bool;
+  nooActiveDEPRECATED @14 :Bool;
+  nooLaneChangeHintDEPRECATED @15 :Text;
+  nooRequiresSignalDEPRECATED @16 :Bool;
+  nooBlockedDEPRECATED @17 :Bool;
+  convoyRequiresTorqueDEPRECATED @18 :Bool;
+  convoyTorqueConfirmedDEPRECATED @19 :Bool;
+  nooRequiresTorqueDEPRECATED @20 :Bool;
+  nooTorqueConfirmedDEPRECATED @21 :Bool;
+
+  # NEW: Multi-source corridor boundaries (Phase 4 Road Segmentation Integration)
+  leftBoundary @22 :List(Float32);      # 33 points, lateral offset (m)
+  rightBoundary @23 :List(Float32);     # 33 points, lateral offset (m)
+  boundarySource @24 :BoundarySource;
+  corridorConfidence @25 :Float32;
+
+  # Stereod Pipeline Refactoring: Trajectory source telemetry
+  trajectorySource @26 :Text;           # "lead_trajectory", "straight_*", etc.
+  trajectorySafetyReason @27 :Text;     # Safety validation result/reason
+  trajectoryAlertLevel @28 :Text;       # "none", "warning", "critical"
+
+  enum ConvoyLaneChangeHint {
+    none @0;
+    followLeft @1;
+    followRight @2;
+    abort @3;
+  }
+
+  enum BoundarySource {
+    vision @0;          # modelV2.roadEdges only
+    stereoDepth @1;     # stereoGround boundaries
+    segmentation @2;    # groundObjects.roadGeometry
+    hybrid @3;          # Multi-source fusion
+  }
+}
+
 struct LiveCalibrationData {
   calStatus @11 :Status;
   calCycle @2 :Int32;
@@ -865,6 +1333,9 @@ struct ControlsState @0x97ff69c53601abf1 {
   curvature @37 :Float32;  # path curvature from vehicle model
   desiredCurvature @61 :Float32;  # lag adjusted curvatures used by lateral controllers
   forceDecel @51 :Bool;
+  tjaActive @65 :Bool;
+  tjaResumeRequired @66 :Bool;
+  tjaHoldTime @67 :Float32;
 
   lateralControlState :union {
     pidState @53 :LateralPIDState;
@@ -872,7 +1343,7 @@ struct ControlsState @0x97ff69c53601abf1 {
     debugState @59 :LateralDebugState;
     torqueState @60 :LateralTorqueState;
 
-    curvatureStateDEPRECATED @65 :LateralCurvatureState;
+    curvatureStateDEPRECATED @68 :LateralCurvatureState;
     lqrStateDEPRECATED @55 :LateralLQRState;
     indiStateDEPRECATED @52 :LateralINDIState;
   }
@@ -928,6 +1399,16 @@ struct ControlsState @0x97ff69c53601abf1 {
     lqrOutput @4 :Float32;
     saturated @5 :Bool;
     steeringAngleDesiredDeg @6 :Float32;
+  }
+
+  # EOP LQR Controller State
+  struct EOPLQRState @0xc8c6abfb6c37f2d4 {
+    enabled @0 :Bool;
+    lateralError @1 :Float32;
+    headingError @2 :Float32;
+    integralError @3 :Float32;
+    steerAngle @4 :Float32;
+    saturated @5 :Bool;
   }
 
   struct LateralAngleState {
@@ -1002,7 +1483,7 @@ struct ControlsState @0x97ff69c53601abf1 {
   enabledDEPRECATED @19 :Bool;
   activeDEPRECATED @36 :Bool;
   experimentalModeDEPRECATED @64 :Bool;
-  personalityDEPRECATED @66 :LongitudinalPersonality;
+  personalityDEPRECATED @69 :LongitudinalPersonality;
   vCruiseDEPRECATED @22 :Float32;  # actual set speed
   vCruiseClusterDEPRECATED @63 :Float32;  # set speed to display in the UI
   startMonoTimeDEPRECATED @48 :UInt64;
@@ -2156,6 +2637,24 @@ struct DriverStateV2 {
   leftDriverData @6 :DriverData;
   rightDriverData @7 :DriverData;
 
+  # Processed tracking/awareness fields (merged from DriverMonitoringState)
+  events @9 :List(OnroadEvent);
+  faceDetected @10 :Bool;
+  isDistracted @11 :Bool;
+  distractedType @12 :UInt32;
+  awarenessStatus @13 :Float32;
+  posePitchOffset @14 :Float32;
+  posePitchValidCount @15 :UInt32;
+  poseYawOffset @16 :Float32;
+  poseYawValidCount @17 :UInt32;
+  stepChange @18 :Float32;
+  awarenessActive @19 :Float32;
+  awarenessPassive @20 :Float32;
+  isLowStd @21 :Bool;
+  hiStdCount @22 :UInt32;
+  isActiveMode @23 :Bool;
+  isRHD @24 :Bool;
+
   struct DriverData {
     faceOrientation @0 :List(Float32);
     faceOrientationStd @1 :List(Float32);
@@ -2170,6 +2669,18 @@ struct DriverStateV2 {
     occludedProb @10 :Float32;
     readyProb @11 :List(Float32);
     notReadyProb @12 :List(Float32);
+    
+    # EnhancedOpenPilot steering integration
+    steeringActivity @13 :Float32;
+    handsOnWheel @14 :Bool;
+    steeringShakeAccumulator @15 :Float32;
+    pose @16 :DriverPose;
+  }
+  
+  struct DriverPose {
+    yaw @0 :Float32;
+    pitch @1 :Float32;
+    roll @2 :Float32;
   }
 }
 
@@ -2222,10 +2733,44 @@ struct DriverMonitoringState @0xb83cda094a1da284 {
   hiStdCount @14 :UInt32;
   isActiveMode @16 :Bool;
   isRHD @4 :Bool;
+  
+  # EnhancedOpenPilot additions
+  driverState @19 :Text;  # "attentive", "attention", "warning", "critical", "unknown"
+  attentionProb @20 :Float32;
+  confidence @21 :Float32;
+  monitoringType @22 :Text;  # "camera", "steering", "disabled"
+  processingTimeMs @23 :Float32;
+  npuTemperature @24 :Float32;
+  alertLevel @25 :UInt32;
+  escalationCount @26 :UInt32;
+  steeringActivity @27 :Float32;
+  lastSteeringTime @28 :Float64;
+  handsOnWheel @29 :Bool;
+  steeringShakeAccumulator @30 :Float32;  # Enhanced shake decay tracking
 
   isPreviewDEPRECATED @15 :Bool;
   rhdCheckedDEPRECATED @5 :Bool;
   eventsDEPRECATED @0 :List(Car.OnroadEventDEPRECATED);
+}
+
+struct WebcamState @0x8a4b2c1d3e5f7a9b {
+  timestamp @0 :UInt64;
+  isAvailable @1 :Bool;
+  devicePath @2 :Text;
+  resolution @3 :Text;
+  fps @4 :UInt32;
+  frameCount @5 :UInt64;
+  errorCount @6 :UInt32;
+  npuTemperature @7 :Float32;
+  cpuTemperature @8 :Float32;
+  gpuTemperature @9 :Float32;
+  avgProcessingTimeMs @10 :Float32;
+  maxProcessingTimeMs @11 :Float32;
+  steeringShakeAccumulator @12 :Float32;
+  steeringHistorySize @13 :UInt32;
+  lastSteeringTime @14 :UInt64;
+  lowLightActive @15 :Bool;
+  avgLuma @16 :Float32;
 }
 
 struct Boot {
@@ -2375,51 +2920,52 @@ struct UploaderState {
   lastFilename @6 :Text;
 }
 
-struct NavInstruction {
-  maneuverPrimaryText @0 :Text;
-  maneuverSecondaryText @1 :Text;
-  maneuverDistance @2 :Float32;  # m
-  maneuverType @3 :Text; # TODO: Make Enum
-  maneuverModifier @4 :Text; # TODO: Make Enum
-
-  distanceRemaining @5 :Float32; # m
-  timeRemaining @6 :Float32; # s
-  timeRemainingTypical @7 :Float32; # s
-
-  lanes @8 :List(Lane);
-  showFull @9 :Bool;
-
-  speedLimit @10 :Float32; # m/s
-  speedLimitSign @11 :SpeedLimitSign;
-
-  allManeuvers @12 :List(Maneuver);
-
-  struct Lane {
-    directions @0 :List(Direction);
-    active @1 :Bool;
-    activeDirection @2 :Direction;
-  }
-
-  enum Direction {
-    none @0;
-    left @1;
-    right @2;
-    straight @3;
-    slightLeft @4;
-    slightRight @5;
-  }
-
-  enum SpeedLimitSign {
-    mutcd @0; # US Style
-    vienna @1; # EU Style
-  }
-
-  struct Maneuver {
-    distance @0 :Float32;
-    type @1 :Text;
-    modifier @2 :Text;
-  }
-}
+# NOO removed 2025-11-09 - NavInstruction no longer used
+# struct NavInstruction {
+#   maneuverPrimaryText @0 :Text;
+#   maneuverSecondaryText @1 :Text;
+#   maneuverDistance @2 :Float32;  # m
+#   maneuverType @3 :Text; # TODO: Make Enum
+#   maneuverModifier @4 :Text; # TODO: Make Enum
+#
+#   distanceRemaining @5 :Float32; # m
+#   timeRemaining @6 :Float32; # s
+#   timeRemainingTypical @7 :Float32; # s
+#
+#   lanes @8 :List(Lane);
+#   showFull @9 :Bool;
+#
+#   speedLimit @10 :Float32; # m/s
+#   speedLimitSign @11 :SpeedLimitSign;
+#
+#   allManeuvers @12 :List(Maneuver);
+#
+#   struct Lane {
+#     directions @0 :List(Direction);
+#     active @1 :Bool;
+#     activeDirection @2 :Direction;
+#   }
+#
+#   enum Direction {
+#     none @0;
+#     left @1;
+#     right @2;
+#     straight @3;
+#     slightLeft @4;
+#     slightRight @5;
+#   }
+#
+#   enum SpeedLimitSign {
+#     mutcd @0; # US Style
+#     vienna @1; # EU Style
+#   }
+#
+#   struct Maneuver {
+#     distance @0 :Float32;
+#     type @1 :Text;
+#     modifier @2 :Text;
+#   }
+# }
 
 struct NavRoute {
   coordinates @0 :List(Coordinate);
@@ -2429,6 +2975,15 @@ struct NavRoute {
     longitude @1 :Float32;
   }
 }
+
+# NOO removed 2025-11-09 - NavigationData no longer used
+# struct NavigationData {
+#   # Proven fields from FrogPilot navigation (generic naming for EP)
+#   # Core navigation control data for STARD and other consumers
+#   approachingIntersection @0 :Bool;    # Approaching stop sign/traffic light
+#   approachingTurn @1 :Bool;            # Approaching curve/turn
+#   speedLimit @2 :Float32;              # Navigation speed limit (m/s), 0 if unavailable
+# }
 
 struct MapRenderState {
   locationMonoTime @0 :UInt64;
@@ -2469,16 +3024,10 @@ struct DebugAlert {
   alertText2 @1 :Text;
 }
 
-struct UserBookmark @0xfe346a9de48d9b50 {
-}
-
 struct SoundPressure @0xdc24138990726023 {
   soundPressure @0 :Float32;
-
-  # uncalibrated, A-weighted
   soundPressureWeighted @3 :Float32;
   soundPressureWeightedDb @1 :Float32;
-
   filteredSoundPressureWeightedDbDEPRECATED @2 :Float32;
 }
 
@@ -2487,9 +3036,12 @@ struct AudioData {
   sampleRate @1 :UInt32;
 }
 
-struct AudioFeedback {
-  audio @0 :AudioData;
-  blockNum @1 :UInt16;
+struct MicrophoneData {
+  pcm @0 :Data;            # int16 PCM samples (mono)
+  sampleRate @1 :UInt32;   # Hz
+  channels @2 :UInt8;      # typically 1
+  timestamp @3 :UInt64;    # monotonic ns
+  level @4 :Float32;       # RMS in [0,1]
 }
 
 struct Touch {
@@ -2498,6 +3050,26 @@ struct Touch {
   type @2 :UInt8;
   code @3 :Int32;
   value @4 :Int32;
+}
+
+struct VoiceAudioChunk {
+  timestamp @0 :UInt64;      # nanoseconds
+  sampleRate @1 :UInt32;     # Hz
+  sampleWidth @2 :UInt8;     # bytes per sample
+  channels @3 :UInt8;
+  sequenceId @4 :UInt64;
+  chunk @5 :Data;            # interleaved PCM
+}
+
+struct VoiceCommand {
+  timestamp @0 :UInt64;      # nanoseconds
+  wakeWord @1 :Bool;
+  transcript @2 :Text;
+  language @3 :Text;
+  confidence @4 :Float32;
+  latencyMs @5 :Float32;
+  error @6 :Text;
+  intent @7 :Text;           # optional semantic tag (e.g., "lca_confirm_left/right")
 }
 
 struct Event {
@@ -2517,18 +3089,28 @@ struct Event {
     can @5 :List(CanData);
     controlsState @7 :ControlsState;
     selfdriveState @130 :SelfdriveState;
-    gyroscope @99 :SensorEventData;
-    gyroscope2 @100 :SensorEventData;
-    accelerometer @98 :SensorEventData;
-    accelerometer2 @101 :SensorEventData;
-    magnetometer @95 :SensorEventData;
-    lightSensor @96 :SensorEventData;
-    temperatureSensor @97 :SensorEventData;
+    accelerometer @97 :SensorEventData;
+    gyroscope @98 :SensorEventData;
+    gyroscope2 @99 :SensorEventData;
+    accelerometer2 @100 :SensorEventData;
+    magnetometer @94 :SensorEventData;
+    lightSensor @95 :SensorEventData;
+    temperatureSensor @96 :SensorEventData;
     temperatureSensor2 @123 :SensorEventData;
     pandaStates @81 :List(PandaState);
     peripheralState @80 :PeripheralState;
     radarState @13 :RadarState;
     liveTracks @131 :Car.RadarData;
+    stereoObjects @150 :StereoObjects;
+    stereoGround @206 :StereoGround;
+    leftObjects @151 :LeftObjects;
+    rightObjects @152 :RightObjects;
+    trackedObjects @153 :TrackedObjects;
+    enhancedTrajectory @154 :EnhancedTrajectory;
+    predictedObjects @155 :PredictedObjects;
+    groundObjects @205 :GroundObjects;
+    gridObjects @208 :GridObjects;
+    voxelObjects @207 :VoxelObjects;
     sendcan @17 :List(CanData);
     liveCalibration @19 :LiveCalibrationData;
     carState @22 :Car.CarState;
@@ -2543,13 +3125,14 @@ struct Event {
     gpsLocation @21 :GpsLocationData;
     gnssMeasurements @91 :GnssMeasurements;
     liveParameters @61 :LiveParametersData;
-    liveTorqueParameters @94 :LiveTorqueParametersData;
+    liveTorqueParameters @93 :LiveTorqueParametersData;
     liveDelay @146 : LiveDelayData;
     cameraOdometry @63 :CameraOdometry;
     thumbnail @66: Thumbnail;
     onroadEvents @134: List(OnroadEvent);
     carParams @69: Car.CarParams;
     driverMonitoringState @71: DriverMonitoringState;
+    webcamState @200: WebcamState;  # EnhancedOpenPilot webcam state
     livePose @129 :LivePose;
     modelV2 @75 :ModelDataV2;
     drivingModelData @128 :DrivingModelData;
@@ -2559,6 +3142,10 @@ struct Event {
     roadCameraState @2 :FrameData;
     driverCameraState @70: FrameData;
     wideRoadCameraState @74: FrameData;
+    leftCameraState @147: FrameData;
+    rightCameraState @148: FrameData;
+    stereoCameraState @212: FrameData;       # EOP: Left stereo camera (GC4653)
+    stereoCameraStateRight @213: FrameData;  # EOP: Right stereo camera (GC4653)
     roadEncodeIdx @15 :EncodeIndex;
     driverEncodeIdx @76 :EncodeIndex;
     wideRoadEncodeIdx @77 :EncodeIndex;
@@ -2568,9 +3155,24 @@ struct Event {
     livestreamWideRoadEncodeIdx @118 :EncodeIndex;
     livestreamDriverEncodeIdx @119 :EncodeIndex;
 
+    # Multi-camera encode indices for RK3588
+    stereoLeftCameraEncodeIdx @160 :EncodeIndex;
+    stereoRightCameraEncodeIdx @161 :EncodeIndex;
+    leftCameraEncodeIdx @162 :EncodeIndex;
+    rightCameraEncodeIdx @163 :EncodeIndex;
+    stereoDepthMapEncodeIdx @164 :EncodeIndex;
+    webcamEncodeIdx @168 :EncodeIndex;
+    livestreamWebcamEncodeIdx @169 :EncodeIndex;
+    livestreamStereoLeftEncodeIdx @170 :EncodeIndex;
+    livestreamStereoRightEncodeIdx @171 :EncodeIndex;
+    livestreamLeftEncodeIdx @172 :EncodeIndex;
+    livestreamRightEncodeIdx @173 :EncodeIndex;
+    uiEncodeIdx @202 :EncodeIndex;
+
     # microphone data
-    soundPressure @103 :SoundPressure;
-    rawAudioData @147 :AudioData;
+    soundPressure @209 :SoundPressure;
+    rawAudioData @210 :AudioData;
+    microphoneData @211 :MicrophoneData;
 
     # systems stuff
     androidLog @20 :AndroidLogEntry;
@@ -2585,22 +3187,18 @@ struct Event {
     # touch frame
     touch @135 :List(Touch);
 
-    # navigation
-    navInstruction @82 :NavInstruction;
+    # navigation - NOO removed 2025-11-09 (slots preserved to avoid ordinal holes)
+    navInstructionDEPRECATED @82 :Void;  # was NavInstruction
     navRoute @83 :NavRoute;
     navThumbnail @84: Thumbnail;
-    mapRenderState @105: MapRenderState;
+    mapRenderState @103: MapRenderState;
+    navigationDataDEPRECATED @149 :Void;  # was NavigationData
 
     # UI services
-    uiDebug @102 :UIDebug;
-
-    # driving feedback
-    userBookmark @93 :UserBookmark;
-    bookmarkButton @148 :UserBookmark;
-    audioFeedback @149 :AudioFeedback;
+    uiDebug @101 :UIDebug;
 
     # *********** debug ***********
-    testJoystick @52 :Joystick;
+    remoteDriveStick @52 :Joystick;
     roadEncodeData @86 :EncodeData;
     driverEncodeData @87 :EncodeData;
     wideRoadEncodeData @88 :EncodeData;
@@ -2610,6 +3208,27 @@ struct Event {
     livestreamRoadEncodeData @120 :EncodeData;
     livestreamWideRoadEncodeData @121 :EncodeData;
     livestreamDriverEncodeData @122 :EncodeData;
+
+    # Multi-camera encode data for RK3588
+    # Stereo GC4653 cameras (2.5mm lens, 65mm baseline)
+    stereoLeftCameraEncodeData @156 :EncodeData;
+    stereoRightCameraEncodeData @157 :EncodeData;
+    # Surround CVBS/AHD cameras (USB converted)
+    leftCameraEncodeData @158 :EncodeData;
+    rightCameraEncodeData @159 :EncodeData;
+    # Stereo depth map
+    stereoDepthMapEncodeData @165 :EncodeData;
+    webcamEncodeData @174 :EncodeData;
+    livestreamWebcamEncodeData @175 :EncodeData;
+    livestreamStereoLeftEncodeData @176 :EncodeData;
+    livestreamStereoRightEncodeData @177 :EncodeData;
+    livestreamLeftEncodeData @178 :EncodeData;
+    livestreamRightEncodeData @179 :EncodeData;
+    uiEncodeData @203 :EncodeData;
+
+    # voice pipeline
+    voiceAudioChunk @166 :VoiceAudioChunk;
+    voiceCommand @167 :VoiceCommand;
 
     # *********** Custom: reserved for forks ***********
 
@@ -2622,8 +3241,10 @@ struct Event {
     # DO change the name of the field and struct
     # DON'T change the ID (e.g. @107)
     # DON'T change which struct it points to
-    customReserved0 @107 :Custom.CustomReserved0;
-    customReserved1 @108 :Custom.CustomReserved1;
+    epPlateOverlayDEPRECATED @105 :Custom.CustomReserved0;
+    epPlateDebugDEPRECATED @106 :Custom.CustomReserved1;
+    epControlsState @107 :Custom.EopControlsState;
+    modelExt @108 :Custom.ModelExt;
     customReserved2 @109 :Custom.CustomReserved2;
     customReserved3 @110 :Custom.CustomReserved3;
     customReserved4 @111 :Custom.CustomReserved4;
@@ -2642,6 +3263,28 @@ struct Event {
     customReserved17 @143 :Custom.CustomReserved17;
     customReserved18 @144 :Custom.CustomReserved18;
     customReserved19 @145 :Custom.CustomReserved19;
+    customReserved20 @180 :Custom.CustomReserved20;
+    customReserved21 @181 :Custom.CustomReserved21;
+    customReserved22 @182 :Custom.CustomReserved22;
+    customReserved23 @183 :Custom.CustomReserved23;
+    customReserved24 @184 :Custom.CustomReserved24;
+    customReserved25 @185 :Custom.CustomReserved25;
+    customReserved26 @186 :Custom.CustomReserved26;
+    customReserved27 @187 :Custom.CustomReserved27;
+    customReserved28 @188 :Custom.CustomReserved28;
+    customReserved29 @189 :Custom.CustomReserved29;
+    customReserved30 @190 :Custom.CustomReserved30;
+    customReserved31 @191 :Custom.CustomReserved31;
+    customReserved32 @192 :Custom.CustomReserved32;
+    customReserved33 @193 :Custom.CustomReserved33;
+    customReserved34 @194 :Custom.CustomReserved34;
+    customReserved35 @195 :Custom.CustomReserved35;
+    customReserved36 @196 :Custom.CustomReserved36;
+    customReserved37 @197 :Custom.CustomReserved37;
+    customReserved38 @198 :Custom.CustomReserved38;
+    customReserved39 @199 :Custom.CustomReserved39;
+    loopdState @201 :Custom.LoopdState;
+    recordersHealth @204 :Custom.RecordersHealth;
 
     # *********** legacy + deprecated ***********
     model @9 :Legacy.ModelData; # TODO: rename modelV2 and mark this as deprecated
@@ -2682,8 +3325,8 @@ struct Event {
     driverStateDEPRECATED @59 :DriverStateDEPRECATED;
     sensorEventsDEPRECATED @11 :List(SensorEventData);
     lateralPlanDEPRECATED @64 :LateralPlan;
-    navModelDEPRECATED @104 :NavModelData;
-    uiPlanDEPRECATED @106 :UiPlan;
+    navModelDEPRECATED @102 :NavModelData;
+    uiPlanDEPRECATED @104 :UiPlan;
     liveLocationKalmanDEPRECATED @72 :LiveLocationKalman;
     liveTracksDEPRECATED @16 :List(LiveTracksDEPRECATED);
     onroadEventsDEPRECATED @68: List(Car.OnroadEventDEPRECATED);

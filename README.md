@@ -1,108 +1,162 @@
 <div align="center" style="text-align: center;">
 
-<h1>openpilot</h1>
+<h1>EnhancedOpenPilot (EOP)</h1>
 
 <p>
-  <b>openpilot is an operating system for robotics.</b>
+  <b>OpenPilot process model + Autoware vision_pilot AI+rule pipeline on RK3588 (LubanCat5 BTB).</b>
   <br>
-  Currently, it upgrades the driver assistance system in 300+ supported cars.
+  Stereo depth · SceneSeg · OccupancyGrid · optional PCIe accelerator (AX650N / Hailo-8)
 </p>
 
 <h3>
-  <a href="https://docs.comma.ai">Docs</a>
+  <a href="EOP.md">🚀 Start Here</a>
   <span> · </span>
-  <a href="https://docs.comma.ai/contributing/roadmap/">Roadmap</a>
+  <a href="docs/EOP10_simplification_plan.md">Architecture</a>
   <span> · </span>
-  <a href="https://github.com/commaai/openpilot/blob/master/docs/CONTRIBUTING.md">Contribute</a>
+  <a href="docs/commit_50f87b8_consistency_audit.md">Audit Log</a>
   <span> · </span>
-  <a href="https://discord.comma.ai">Community</a>
-  <span> · </span>
-  <a href="https://comma.ai/shop">Try it on a comma 3X</a>
+  <a href="docs/INTEGRATION.md">Integration</a>
 </h3>
 
-Quick start: `bash <(curl -fsSL openpilot.comma.ai)`
+Quick start: `bash launch_openpilot.sh`
 
-[![openpilot tests](https://github.com/commaai/openpilot/actions/workflows/selfdrive_tests.yaml/badge.svg)](https://github.com/commaai/openpilot/actions/workflows/selfdrive_tests.yaml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![X Follow](https://img.shields.io/twitter/follow/comma_ai)](https://x.com/comma_ai)
-[![Discord](https://img.shields.io/discord/469524606043160576)](https://discord.comma.ai)
 
 </div>
 
-<table>
-  <tr>
-    <td><a href="https://youtu.be/NmBfgOanCyk" title="Video By Greer Viau"><img src="https://github.com/commaai/openpilot/assets/8762862/2f7112ae-f748-4f39-b617-fabd689c3772"></a></td>
-    <td><a href="https://youtu.be/VHKyqZ7t8Gw" title="Video By Logan LeGrand"><img src="https://github.com/commaai/openpilot/assets/8762862/92351544-2833-40d7-9e0b-7ef7ae37ec4c"></a></td>
-    <td><a href="https://youtu.be/SUIZYzxtMQs" title="A drive to Taco Bell"><img src="https://github.com/commaai/openpilot/assets/8762862/05ceefc5-2628-439c-a9b2-89ce77dc6f63"></a></td>
-  </tr>
-</table>
+---
 
+## Hardware Target
 
-Using openpilot in a car
-------
+**LubanCat5 BTB** (Rockchip RK3588)
 
-To use openpilot in a car, you need four things:
-1. **Supported Device:** a comma 3/3X, available at [comma.ai/shop](https://comma.ai/shop/comma-3x).
-2. **Software:** The setup procedure for the comma 3/3X allows users to enter a URL for custom software. Use the URL `openpilot.comma.ai` to install the release version.
-3. **Supported Car:** Ensure that you have one of [the 275+ supported cars](docs/CARS.md).
-4. **Car Harness:** You will also need a [car harness](https://comma.ai/shop/car-harness) to connect your comma 3/3X to your car.
+| Resource | Spec |
+|----------|------|
+| CPU | 4×A76 (big) + 4×A55 (little) |
+| RAM | 4 GB |
+| On-chip NPU | 3 cores × 2 TOPS = 6 TOPS |
+| PCIe slot (BTB) | AX650N (72 TOPS) or Hailo-8 (26 TOPS) — optional |
+| Cameras | road, wide_road, stereo_left, stereo_right (4× CSI) |
+| IMU | LSM6DS3 (accel 104Hz + gyro 104Hz) |
+| CAN | can0, can1 (SocketCAN) |
 
-We have detailed instructions for [how to install the harness and device in a car](https://comma.ai/setup). Note that it's possible to run openpilot on [other hardware](https://blog.comma.ai/self-driving-car-for-free/), although it's not plug-and-play.
+---
 
-### Branches
-| branch           | URL                                    | description                                                                         |
-|------------------|----------------------------------------|-------------------------------------------------------------------------------------|
-| `release3`         | openpilot.comma.ai                      | This is openpilot's release branch.                                                 |
-| `release3-staging` | openpilot-test.comma.ai                | This is the staging branch for releases. Use it to get new releases slightly early. |
-| `nightly`          | openpilot-nightly.comma.ai             | This is the bleeding edge development branch. Do not expect this to be stable.      |
-| `nightly-dev`      | installer.comma.ai/commaai/nightly-dev | Same as nightly, but includes experimental development features for some cars.      |
-| `secretgoodopenpilot` | installer.comma.ai/commaai/secretgoodopenpilot | This is a preview branch from the autonomy team where new driving models get merged earlier than master. |
+## Pipeline Architecture
 
-To start developing openpilot
-------
+```
+CAMERA CAPTURE (20Hz)
+  v4l2d    → road + wide_road              → VisionIPC → modeld
+  stereod  → stereo_left + stereo_right    → VisionIPC → gridd
 
-openpilot is developed by [comma](https://comma.ai/) and by users like you. We welcome both pull requests and issues on [GitHub](http://github.com/commaai/openpilot).
+GRIDD — vision layer (like modeld)
+  depth_map.py  SGBM stereo → XYZ point cloud           (A76)
+  scene_seg.py  SceneSeg    → foreground mask            (NPU Core 1)
+  pp_liteseg.py PPLiteSeg   → road mask                  (AX650N only)
+  lazy_bev.py   lazy BEV    → gridObjects (20Hz)
 
-* Join the [community Discord](https://discord.comma.ai)
-* Check out [the contributing docs](docs/CONTRIBUTING.md)
-* Check out the [openpilot tools](tools/)
-* Code documentation lives at https://docs.comma.ai
-* Information about running openpilot lives on the [community wiki](https://github.com/commaai/openpilot/wiki)
+PATHD — policy layer (like controlsd)
+  track.py      cluster BEV blobs → stable tracked IDs
+  predict.py    constant-velocity → trajectory projection
+  pathd.py      collision avoidance → enhancedTrajectory → controlsd
 
-Want to get paid to work on openpilot? [comma is hiring](https://comma.ai/jobs#open-positions) and offers lots of [bounties](https://comma.ai/bounties) for external contributors.
+MAIN DRIVING MODEL (20Hz, NPU Core 0)
+  modeld: road + wide_road → path prediction, lead detection, lanes
 
-Safety and Testing
-----
+NPU CORE ALLOCATION (RK3588 on-chip: 3 cores × 2 TOPS = 6 TOPS)
+  Core 0 → modeld      (driving vision network)
+  Core 1 → SceneSeg    (foreground segmentation, 20Hz)
+  Core 2 → policy model (selfdrived / controlsd)
 
-* openpilot observes [ISO26262](https://en.wikipedia.org/wiki/ISO_26262) guidelines, see [SAFETY.md](docs/SAFETY.md) for more details.
-* openpilot has software-in-the-loop [tests](.github/workflows/selfdrive_tests.yaml) that run on every commit.
-* The code enforcing the safety model lives in panda and is written in C, see [code rigor](https://github.com/commaai/panda#code-rigor) for more details.
-* panda has software-in-the-loop [safety tests](https://github.com/commaai/panda/tree/master/tests/safety).
-* Internally, we have a hardware-in-the-loop Jenkins test suite that builds and unit tests the various processes.
-* panda has additional hardware-in-the-loop [tests](https://github.com/commaai/panda/blob/master/Jenkinsfile).
-* We run the latest openpilot in a testing closet containing 10 comma devices continuously replaying routes.
+  PPLiteSeg → PCIe AX650N only (72 TOPS). Disabled without AX650N.
+  Without road_mask, LazyBEV uses depth-only corridor detection.
+
+NPU ROUTING (auto-detected via BTB PCIe)
+  PCIe AX650N present  →  AX650N (72 TOPS)  [PPLiteSeg + future YOLO]
+  PCIe Hailo-8 present →  Hailo-8 (26 TOPS)
+  Neither present      →  RK3588 on-chip only (SceneSeg + modeld + policy)
+```
+
+---
+
+## Daemons
+
+| Daemon | Role | Cores | Rate |
+|--------|------|-------|------|
+| `v4l2d` | Capture road + wide_road via V4L2 | A55 | 20 Hz |
+| `stereod` | Stereo depth + SceneSeg + OccupancyGrid | A76 | 20 Hz |
+| `modeld` | Driving neural network (path/lead/lanes) | A76 + NPU 0+1 | 20 Hz |
+| `sensord` | LSM6DS3 accel/gyro poll + RK3588 temp | A55 | 104/2 Hz |
+| `socketd` | SocketCAN ↔ cereal bridge (can0, can1) | A55 | always-on |
+| `controlsd` | Lateral + longitudinal control | A76 | 100 Hz |
+| `pathd` | Path planning (consumes stereoGround) | A76 | 20 Hz |
+| `hardwared` | Thermal, power, fan management | A55 | 2 Hz |
+| `manager` | Process lifecycle + watchdog | — | always-on |
+
+---
+
+## Key Design Decisions
+
+**OpenPilot process model kept** — VisionIPC, cereal messaging, Ratekeeper, manager are battle-tested. No replacement.
+
+**Autoware vision_pilot pattern** — SceneSeg + OccupancyGrid specialist models solve the distance-gap and bike-cut-in problems that the openpilot driving model alone misses.
+
+**Rule-based safety layer** — OccupancyGrid is deterministic numpy geometry, not a neural network. `drivable_limit_m` triggers emergency braking via pathd; `bikeHazard` triggers lateral adjustment. No black-box decisions on safety-critical paths.
+
+**PCIe optional, not required** — AX650N (72 TOPS) and Hailo-8 (26 TOPS) auto-detected via BTB connector. System runs on on-chip RK3588 NPU (6 TOPS) when no PCIe card present.
+
+**No plate recognition** — `plated` removed. License plate overlay/debug is not part of this pipeline.
+
+**No map daemon** — `mapd` is not included. Navigation planning is handled via stereo + OccupancyGrid geometry.
+
+**RK3588 only** — no PC fallback. `PlatformRegistry.create()` will raise if not on RK3588. Dev/CI testing requires actual hardware or an RK3588 emulation environment.
+
+---
+
+## Getting Started
+
+### Requirements
+1. **Hardware:** LubanCat5 BTB with RK3588
+2. **Vehicle:** Supported car from [docs/CARS.md](docs/CARS.md)
+3. **Interface:** Compatible CAN gateway
+
+### First Run
+```bash
+# Initialize submodules
+git submodule update --init
+
+# Build
+scons -j$(nproc)
+
+# Launch
+bash launch_openpilot.sh
+```
+
+### Stereo Calibration
+Run factory calibration before first use:
+```bash
+python tools/factory_calibration/calibrate_stereo.py
+# Generates /data/calibration/ files used by stereod
+```
+
+---
+
+## Branch
+
+**`EOP10`** — production branch, LubanCat5 BTB target only.
+
+See [`docs/EOP10_simplification_plan.md`](docs/EOP10_simplification_plan.md) for full architecture and implementation log.
+
+---
 
 <details>
-<summary>MIT Licensed</summary>
+<summary>Legal Disclaimer & Privacy</summary>
 
-openpilot is released under the MIT license. Some parts of the software are released under other licenses as specified.
+EnhancedOpenPilot is released under the MIT license. Portions of the code are derived from original openpilot.
 
-Any user of this software shall indemnify and hold harmless Comma.ai, Inc. and its directors, officers, employees, agents, stockholders, affiliates, subcontractors and customers from and against all allegations, claims, actions, suits, demands, damages, liabilities, obligations, losses, settlements, judgments, costs and expenses (including without limitation attorneys’ fees and costs) which arise out of, relate to or result from any use of this software by user.
+Any user of this software shall indemnify and hold harmless Comma.ai, Inc. and its directors, officers, employees, agents, stockholders, affiliates, stockholders, and customers from and against all allegations, claims, actions, suits, demands, damages, liabilities, obligations, losses, settlements, judgments, costs and expenses which arise out of, relate to or result from any use of this software by user.
 
-**THIS IS ALPHA QUALITY SOFTWARE FOR RESEARCH PURPOSES ONLY. THIS IS NOT A PRODUCT.
-YOU ARE RESPONSIBLE FOR COMPLYING WITH LOCAL LAWS AND REGULATIONS.
-NO WARRANTY EXPRESSED OR IMPLIED.**
-</details>
+**THIS IS ALPHA QUALITY SOFTWARE FOR RESEARCH PURPOSES ONLY. THIS IS NOT A PRODUCT. YOU ARE RESPONSIBLE FOR COMPLYING WITH LOCAL LAWS. NO WARRANTY EXPRESSED OR IMPLIED.**
 
-<details>
-<summary>User Data and comma Account</summary>
-
-By default, openpilot uploads the driving data to our servers. You can also access your data through [comma connect](https://connect.comma.ai/). We use your data to train better models and improve openpilot for everyone.
-
-openpilot is open source software: the user is free to disable data collection if they wish to do so.
-
-openpilot logs the road-facing cameras, CAN, GPS, IMU, magnetometer, thermal sensors, crashes, and operating system logs.
-The driver-facing camera and microphone are only logged if you explicitly opt-in in settings.
-
-By using openpilot, you agree to [our Privacy Policy](https://comma.ai/privacy). You understand that use of this software or its related services will generate certain types of user data, which may be logged and stored at the sole discretion of comma. By accepting this agreement, you grant an irrevocable, perpetual, worldwide right to comma for the use of this data.
+By default, EOP logs data for model training. Users can disable data collection in settings. Road cameras, vehicle data, and internal sensors are logged. Driver cameras are opt-in. No microphone is utilized on EOP hardware.
 </details>

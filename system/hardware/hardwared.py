@@ -1,8 +1,6 @@
 #!/usr/bin/env python3
-import fcntl
 import os
 import queue
-import struct
 import threading
 import time
 from collections import OrderedDict, namedtuple
@@ -18,83 +16,48 @@ from openpilot.common.filter_simple import FirstOrderFilter
 from openpilot.common.params import Params
 from openpilot.common.realtime import DT_HW
 from openpilot.selfdrive.selfdrived.alertmanager import set_offroad_alert
-from openpilot.system.hardware import HARDWARE, TICI, AGNOS, PC
+from openpilot.system.hardware import HARDWARE
+from openpilot.system.hardware.storage import get_external_storage_status
 from openpilot.system.loggerd.config import get_available_percent
 from openpilot.system.statsd import statlog
 from openpilot.common.swaglog import cloudlog
 from openpilot.system.hardware.power_monitoring import PowerMonitoring
-from openpilot.system.hardware.fan_controller import TiciFanController
 from openpilot.system.version import terms_version, training_version
-from openpilot.system.athena.registration import UNREGISTERED_DONGLE_ID
 
 ThermalStatus = log.DeviceState.ThermalStatus
 NetworkType = log.DeviceState.NetworkType
 NetworkStrength = log.DeviceState.NetworkStrength
-CURRENT_TAU = 15.   # 15s time constant
-TEMP_TAU = 5.   # 5s time constant
-DISCONNECT_TIMEOUT = 5.  # wait 5 seconds before going offroad after disconnect so you get an alert
-PANDA_STATES_TIMEOUT = round(1000 / SERVICE_LIST['pandaStates'].frequency * 1.5)  # 1.5x the expected pandaState frequency
+CURRENT_TAU = 15.0  # 15s time constant
+TEMP_TAU = 5.0  # 5s time constant
 ONROAD_CYCLE_TIME = 1  # seconds to wait offroad after requesting an onroad cycle
+WEBCAM_SPINUP_TIME_S = 3.0
 
 ThermalBand = namedtuple("ThermalBand", ['min_temp', 'max_temp'])
-HardwareState = namedtuple("HardwareState", ['network_type', 'network_info', 'network_strength', 'network_stats',
-                                             'network_metered', 'modem_temps'])
+HardwareState = namedtuple("HardwareState", ['network_type', 'network_info', 'network_strength', 'network_stats', 'network_metered', 'modem_temps'])
 
 # List of thermal bands. We will stay within this region as long as we are within the bounds.
 # When exiting the bounds, we'll jump to the lower or higher band. Bands are ordered in the dict.
-THERMAL_BANDS = OrderedDict({
-  ThermalStatus.green: ThermalBand(None, 80.0),
-  ThermalStatus.yellow: ThermalBand(75.0, 96.0),
-  ThermalStatus.red: ThermalBand(88.0, 107.),
-  ThermalStatus.danger: ThermalBand(94.0, None),
-})
+# RK3588 specific bands (industrial grade)
+THERMAL_BANDS = OrderedDict(
+  {
+    ThermalStatus.green: ThermalBand(None, 85.0),
+    ThermalStatus.yellow: ThermalBand(80.0, 98.0),
+    ThermalStatus.red: ThermalBand(92.0, 108.0),
+    ThermalStatus.danger: ThermalBand(105.0, None),
+  }
+)
 
 # Override to highest thermal band when offroad and above this temp
-OFFROAD_DANGER_TEMP = 75
+OFFROAD_DANGER_TEMP = 80
 
 prev_offroad_states: dict[str, tuple[bool, str | None]] = {}
 
 
-
-def set_offroad_alert_if_changed(offroad_alert: str, show_alert: bool, extra_text: str | None=None):
+def set_offroad_alert_if_changed(offroad_alert: str, show_alert: bool, extra_text: str | None = None):
   if prev_offroad_states.get(offroad_alert, None) == (show_alert, extra_text):
     return
   prev_offroad_states[offroad_alert] = (show_alert, extra_text)
   set_offroad_alert(offroad_alert, show_alert, extra_text)
-
-def touch_thread(end_event):
-  count = 0
-
-  pm = messaging.PubMaster(["touch"])
-
-  event_format = "llHHi"
-  event_size = struct.calcsize(event_format)
-  event_frame = []
-
-  with open("/dev/input/by-path/platform-894000.i2c-event", "rb") as event_file:
-    fcntl.fcntl(event_file, fcntl.F_SETFL, os.O_NONBLOCK)
-    while not end_event.is_set():
-      if (count % int(1. / DT_HW)) == 0:
-        event = event_file.read(event_size)
-        if event:
-          (sec, usec, etype, code, value) = struct.unpack(event_format, event)
-          if etype != 0 or code != 0 or value != 0:
-            touch = log.Touch.new_message()
-            touch.sec = sec
-            touch.usec = usec
-            touch.type = etype
-            touch.code = code
-            touch.value = value
-            event_frame.append(touch)
-          else: # end of frame, push new log
-            msg = messaging.new_message('touch', len(event_frame), valid=True)
-            msg.touch = event_frame
-            pm.send('touch', msg)
-            event_frame = []
-          continue
-
-      count += 1
-      time.sleep(DT_HW)
 
 
 def hw_state_thread(end_event, hw_queue):
@@ -102,14 +65,11 @@ def hw_state_thread(end_event, hw_queue):
   count = 0
   prev_hw_state = None
 
-  modem_version = None
   modem_configured = False
-  modem_restarted = False
-  modem_missing_count = 0
 
   while not end_event.is_set():
     # these are expensive calls. update every 10s
-    if (count % int(10. / DT_HW)) == 0:
+    if (count % int(10.0 / DT_HW)) == 0:
       try:
         network_type = HARDWARE.get_network_type()
         modem_temps = HARDWARE.get_modem_temperatures()
@@ -117,22 +77,6 @@ def hw_state_thread(end_event, hw_queue):
           modem_temps = prev_hw_state.modem_temps
 
         # Log modem version once
-        if AGNOS and (modem_version is None):
-          modem_version = HARDWARE.get_modem_version()
-
-          if modem_version is not None:
-            cloudlog.event("modem version", version=modem_version)
-          else:
-            if not modem_restarted:
-              # TODO: we may be able to remove this with a MM update
-              # ModemManager's probing on startup can fail
-              # rarely, restart the service to probe again.
-              modem_missing_count += 1
-              if modem_missing_count > 3:
-                modem_restarted = True
-                cloudlog.event("restarting ModemManager")
-                os.system("sudo systemctl restart --no-block ModemManager")
-
         tx, rx = HARDWARE.get_modem_data_usage()
 
         hw_state = HardwareState(
@@ -164,7 +108,7 @@ def hw_state_thread(end_event, hw_queue):
 
 def hardware_thread(end_event, hw_queue) -> None:
   pm = messaging.PubMaster(['deviceState'])
-  sm = messaging.SubMaster(["peripheralState", "gpsLocationExternal", "selfdriveState", "pandaStates"], poll="pandaStates")
+  sm = messaging.SubMaster(["peripheralState", "gpsLocationExternal", "selfdriveState"], poll="peripheralState")
 
   count = 0
 
@@ -191,8 +135,8 @@ def hardware_thread(end_event, hw_queue) -> None:
     modem_temps=[],
   )
 
-  all_temp_filter = FirstOrderFilter(0., TEMP_TAU, DT_HW, initialized=False)
-  offroad_temp_filter = FirstOrderFilter(0., TEMP_TAU, DT_HW, initialized=False)
+  all_temp_filter = FirstOrderFilter(0.0, TEMP_TAU, DT_HW, initialized=False)
+  offroad_temp_filter = FirstOrderFilter(0.0, TEMP_TAU, DT_HW, initialized=False)
   should_start_prev = False
   in_car = False
   engaged_prev = False
@@ -208,43 +152,27 @@ def hardware_thread(end_event, hw_queue) -> None:
   HARDWARE.initialize_hardware()
   thermal_config = HARDWARE.get_thermal_config()
 
-  fan_controller = None
+  EOPDeviceGoOffRoad = False
 
   while not end_event.is_set():
-    sm.update(PANDA_STATES_TIMEOUT)
+    sm.update(int(DT_HW * 1000))
 
-    pandaStates = sm['pandaStates']
     peripheralState = sm['peripheralState']
-    peripheral_panda_present = peripheralState.pandaType != log.PandaState.PandaType.unknown
 
     # handle requests to cycle system started state
     if params.get_bool("OnroadCycleRequested"):
       params.put_bool("OnroadCycleRequested", False)
       offroad_cycle_count = sm.frame
-    onroad_conditions["not_onroad_cycle"] = (sm.frame - offroad_cycle_count) >= ONROAD_CYCLE_TIME * SERVICE_LIST['pandaStates'].frequency
+    onroad_conditions["not_onroad_cycle"] = (sm.frame - offroad_cycle_count) >= ONROAD_CYCLE_TIME * SERVICE_LIST['peripheralState'].frequency
 
-    if sm.updated['pandaStates'] and len(pandaStates) > 0:
+    ignition_signal = peripheralState.ignitionLine or peripheralState.ignitionCan or sm['selfdriveState'].getSelfdriveState().getEnabled()
+    onroad_conditions["ignition"] = bool(ignition_signal)
 
-      # Set ignition based on any panda connected
-      onroad_conditions["ignition"] = any(ps.ignitionLine or ps.ignitionCan for ps in pandaStates if ps.pandaType != log.PandaState.PandaType.unknown)
-
-      pandaState = pandaStates[0]
-
-      in_car = pandaState.harnessStatus != log.PandaState.HarnessStatus.notConnected
-
-      # Setup fan handler on first connect to panda
-      if fan_controller is None and peripheral_panda_present:
-        if TICI:
-          fan_controller = TiciFanController()
-
-    elif (time.monotonic() - sm.recv_time['pandaStates']) > DISCONNECT_TIMEOUT:
-      if onroad_conditions["ignition"]:
-        onroad_conditions["ignition"] = False
-        cloudlog.error("panda timed out onroad")
+    in_car = peripheralState.pandaType != log.PandaState.PandaType.unknown
 
     # Run at 2Hz, plus either edge of ignition
     ign_edge = (started_ts is not None) != all(onroad_conditions.values())
-    if (sm.frame % round(SERVICE_LIST['pandaStates'].frequency * DT_HW) != 0) and not ign_edge:
+    if (sm.frame % round(SERVICE_LIST['peripheralState'].frequency * DT_HW) != 0) and not ign_edge:
       continue
 
     msg = messaging.new_message('deviceState', valid=True)
@@ -260,8 +188,18 @@ def hardware_thread(end_event, hw_queue) -> None:
     msg.deviceState.memoryUsagePercent = int(round(psutil.virtual_memory().percent))
     msg.deviceState.gpuUsagePercent = int(round(HARDWARE.get_gpu_usage_percent()))
     online_cpu_usage = [int(round(n)) for n in psutil.cpu_percent(percpu=True)]
-    offline_cpu_usage = [0., ] * (len(msg.deviceState.cpuTempC) - len(online_cpu_usage))
+    offline_cpu_usage = [
+      0.0,
+    ] * (len(msg.deviceState.cpuTempC) - len(online_cpu_usage))
     msg.deviceState.cpuUsagePercent = online_cpu_usage + offline_cpu_usage
+
+    storage_status = get_external_storage_status()
+    msg.deviceState.externalStoragePresent = storage_status.present
+    msg.deviceState.externalStorageFreePercent = storage_status.free_percent
+    if storage_status.path is not None:
+      msg.deviceState.externalStoragePath = str(storage_status.path)
+    else:
+      msg.deviceState.externalStoragePath = ""
 
     msg.deviceState.networkType = last_hw_state.network_type
     msg.deviceState.networkMetered = last_hw_state.network_metered
@@ -277,18 +215,18 @@ def hardware_thread(end_event, hw_queue) -> None:
     # this subset is only used for offroad
     temp_sources = [
       msg.deviceState.memoryTempC,
-      max(msg.deviceState.cpuTempC, default=0.),
-      max(msg.deviceState.gpuTempC, default=0.),
+      max(msg.deviceState.cpuTempC, default=0.0),
+      max(msg.deviceState.gpuTempC, default=0.0),
     ]
     offroad_comp_temp = offroad_temp_filter.update(max(temp_sources))
 
     # this drives the thermal status while onroad
-    temp_sources.append(max(msg.deviceState.pmicTempC, default=0.))
+    temp_sources.append(max(msg.deviceState.pmicTempC, default=0.0))
     all_comp_temp = all_temp_filter.update(max(temp_sources))
     msg.deviceState.maxTempC = all_comp_temp
 
-    if fan_controller is not None:
-      msg.deviceState.fanSpeedPercentDesired = fan_controller.update(all_comp_temp, onroad_conditions["ignition"])
+    # Calculate fan speed based on thermal status (will be set later)
+    fan_speed_percent = 0.0
 
     is_offroad_for_5_min = (started_ts is None) and ((not started_seen) or (off_ts is None) or (time.monotonic() - off_ts > 60 * 5))
     if is_offroad_for_5_min and offroad_comp_temp > OFFROAD_DANGER_TEMP:
@@ -303,6 +241,43 @@ def hardware_thread(end_event, hw_queue) -> None:
       elif current_band.max_temp is not None and all_comp_temp > current_band.max_temp:
         thermal_status = list(THERMAL_BANDS.keys())[band_idx + 1]
 
+    # Calculate fan speed based on thermal status and temperature
+    if thermal_status == ThermalStatus.green:
+      # No cooling needed
+      fan_speed_percent = 0.0
+    elif thermal_status == ThermalStatus.yellow:
+      # Light cooling: 30-50% proportional to position in yellow band
+      yellow_band = THERMAL_BANDS[ThermalStatus.yellow]
+      if yellow_band.min_temp is not None and yellow_band.max_temp is not None:
+        temp_range = yellow_band.max_temp - yellow_band.min_temp
+        temp_pos = (all_comp_temp - yellow_band.min_temp) / temp_range if temp_range > 0 else 0.5
+        fan_speed_percent = 30.0 + (temp_pos * 20.0)  # 30-50%
+      else:
+        fan_speed_percent = 40.0
+    elif thermal_status == ThermalStatus.red:
+      # Heavy cooling: 50-80% proportional to position in red band
+      red_band = THERMAL_BANDS[ThermalStatus.red]
+      if red_band.min_temp is not None and red_band.max_temp is not None:
+        temp_range = red_band.max_temp - red_band.min_temp
+        temp_pos = (all_comp_temp - red_band.min_temp) / temp_range if temp_range > 0 else 0.5
+        fan_speed_percent = 50.0 + (temp_pos * 30.0)  # 50-80%
+      else:
+        fan_speed_percent = 65.0
+    else:  # ThermalStatus.danger
+      # Maximum cooling
+      fan_speed_percent = 100.0
+
+    # Clamp and set fan speed
+    fan_speed_percent = max(0.0, min(100.0, fan_speed_percent))
+    msg.deviceState.fanSpeedPercentDesired = fan_speed_percent
+
+    # Command the actual fan hardware
+    try:
+      HARDWARE.set_fan_power(fan_speed_percent)
+    except Exception as e:
+      # Don't let fan control errors crash hardwared
+      cloudlog.warning(f"Fan control error: {e}")
+
     # **** starting logic ****
 
     startup_conditions["up_to_date"] = params.get("Offroad_ConnectivityNeeded") is None or params.get_bool("DisableUpdates") or params.get_bool("SnoozeUpdate")
@@ -313,7 +288,6 @@ def hardware_thread(end_event, hw_queue) -> None:
     # with 2% left, we killall, otherwise the phone will take a long time to boot
     startup_conditions["free_space"] = msg.deviceState.freeSpacePercent > 2
     startup_conditions["completed_training"] = params.get("CompletedTrainingVersion") == training_version
-    startup_conditions["not_driver_view"] = not params.get_bool("IsDriverViewEnabled")
     startup_conditions["not_taking_snapshot"] = not params.get_bool("IsTakingSnapshot")
 
     # must be at an engageable thermal band to go onroad
@@ -328,20 +302,10 @@ def hardware_thread(end_event, hw_queue) -> None:
     show_alert = (not onroad_conditions["device_temp_good"] or not startup_conditions["device_temp_engageable"]) and onroad_conditions["ignition"]
     set_offroad_alert_if_changed("Offroad_TemperatureTooHigh", show_alert, extra_text=extra_text)
 
-    # *** registration check ***
-    if not PC:
-      # we enforce this for our software, but you are welcome
-      # to make a different decision in your software
-      startup_conditions["registered_device"] = PC or (params.get("DongleId") != UNREGISTERED_DONGLE_ID)
-
-    # TODO: this should move to TICI.initialize_hardware, but we currently can't import params there
-    if TICI and HARDWARE.get_device_type() == "tici":
-      if not os.path.isfile("/persist/comma/living-in-the-moment"):
-        if not Path("/data/media").is_mount():
-          set_offroad_alert_if_changed("Offroad_StorageMissing", True)
-
     # Handle offroad/onroad transition
-    should_start = all(onroad_conditions.values())
+    if count % 6 == 0:
+      EOPDeviceGoOffRoad = params.get_bool("EOPDeviceGoOffRoad")
+    should_start = not EOPDeviceGoOffRoad and all(onroad_conditions.values())
     if started_ts is None:
       should_start = should_start and all(startup_conditions.values())
 
@@ -368,9 +332,14 @@ def hardware_thread(end_event, hw_queue) -> None:
         started_ts = time.monotonic()
         started_seen = True
         if startup_blocked_ts is not None:
-          cloudlog.event("Startup after block", block_duration=(time.monotonic() - startup_blocked_ts),
-                         startup_conditions=startup_conditions, onroad_conditions=onroad_conditions,
-                         startup_conditions_prev=startup_conditions_prev, error=True)
+          cloudlog.event(
+            "Startup after block",
+            block_duration=(time.monotonic() - startup_blocked_ts),
+            startup_conditions=startup_conditions,
+            onroad_conditions=onroad_conditions,
+            startup_conditions_prev=startup_conditions_prev,
+            error=True,
+          )
       startup_blocked_ts = None
     else:
       if onroad_conditions["ignition"] and (startup_conditions != startup_conditions_prev):
@@ -401,7 +370,7 @@ def hardware_thread(end_event, hw_queue) -> None:
       params.put_bool("DoShutdown", True)
 
     msg.deviceState.started = started_ts is not None
-    msg.deviceState.startedMonoTime = int(1e9*(started_ts or 0))
+    msg.deviceState.startedMonoTime = int(1e9 * (started_ts or 0))
 
     last_ping = params.get("LastAthenaPingTime")
     if last_ping is not None:
@@ -430,13 +399,12 @@ def hardware_thread(end_event, hw_queue) -> None:
 
     # report to server once every 10 minutes
     rising_edge_started = should_start and not should_start_prev
-    if rising_edge_started or (count % int(600. / DT_HW)) == 0:
+    if rising_edge_started or (count % int(600.0 / DT_HW)) == 0:
       dat = {
         'count': count,
-        'pandaStates': [strip_deprecated_keys(p.to_dict()) for p in pandaStates],
         'peripheralState': strip_deprecated_keys(peripheralState.to_dict()),
         'location': (strip_deprecated_keys(sm["gpsLocationExternal"].to_dict()) if sm.alive["gpsLocationExternal"] else None),
-        'deviceState': strip_deprecated_keys(msg.to_dict())
+        'deviceState': strip_deprecated_keys(msg.to_dict()),
       }
       cloudlog.event("STATUS_PACKET", **dat)
 
@@ -456,7 +424,7 @@ def hardware_thread(end_event, hw_queue) -> None:
       uptime_onroad += now_ts - max(last_uptime_ts, started_ts)
     last_uptime_ts = now_ts
 
-    if (count % int(60. / DT_HW)) == 0:
+    if (count % int(60.0 / DT_HW)) == 0:
       params.put("UptimeOffroad", uptime_offroad)
       params.put("UptimeOnroad", uptime_onroad)
 
@@ -472,9 +440,6 @@ def main():
     threading.Thread(target=hw_state_thread, args=(end_event, hw_queue)),
     threading.Thread(target=hardware_thread, args=(end_event, hw_queue)),
   ]
-
-  if TICI:
-    threads.append(threading.Thread(target=touch_thread, args=(end_event,)))
 
   for t in threads:
     t.start()

@@ -10,15 +10,15 @@ authors = [
 
 dependencies = [
   # multiple users
-  "sounddevice",  # micd + soundd
-  "pyserial",     # pigeond + qcomgpsd
+  "sounddevice",  # soundd
+  "pyserial",     # pigeond
   "requests",     # many one-off uses
   "sympy",        # rednose + friends
-  "crcmod",       # cars + qcomgpsd
+  "crcmod",       # cars
   "tqdm",         # cars (fw_versions.py) on start + many one-off uses
 
   # hardwared
-  "smbus2", # configuring amp
+  "smbus2", # i2c sensors
 
   # core
   "cffi",
@@ -145,8 +145,7 @@ asyncio_default_fixture_loop_scope = "function"
 #timeout = "30"  # you get this long by default
 markers = [
   "slow: tests that take awhile to run and can be skipped with -m 'not slow'",
-  "tici: tests that are only meant to run on the C3/C3X",
-  "skip_tici_setup: mark test to skip tici setup fixture"
+  "rk3588: tests that are only meant to run on RK3588 platforms",
 ]
 testpaths = [
   "common",
@@ -154,7 +153,8 @@ testpaths = [
   "system/manager",
   "system/updated",
   "system/athena",
-  "system/camerad",
+  "system/v4l2d",
+  "selfdrive/camerad",
   "system/hardware",
   "system/loggerd",
   "system/proclogd",

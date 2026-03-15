@@ -69,3 +69,76 @@ struct CustomReserved18 @0xc86a3d38d13eb3ef {
 
 struct CustomReserved19 @0xa4f1eb3323f5f582 {
 }
+
+struct CustomReserved20 @0xc2a02119233e1401 {
+}
+
+struct CustomReserved21 @0xe38e79424813810e {
+}
+
+struct CustomReserved22 @0xe8abea208e3b3c83 {
+}
+
+struct CustomReserved23 @0xa07b86cd29305f80 {
+}
+
+struct CustomReserved24 @0xb294c1f241d8a381 {
+}
+
+struct CustomReserved25 @0x8993f1cfc965e009 {
+}
+
+struct CustomReserved26 @0x8fd53b43d0d6b142 {
+}
+
+struct CustomReserved27 @0xfc6ae9ac5f35ea88 {
+}
+
+struct CustomReserved28 @0xd1f0af79732f457e {
+}
+
+struct CustomReserved29 @0x80a197e6cb5021d8 {
+}
+
+struct CustomReserved30 @0xb110678933aa60ba {
+}
+
+struct CustomReserved31 @0xb0380b09ce9cbd16 {
+}
+
+struct CustomReserved32 @0xf8425ce1c7057bdf {
+}
+
+struct CustomReserved33 @0xd318688957d0a39c {
+}
+
+struct CustomReserved34 @0xdbdc136841a3728d {
+}
+
+struct CustomReserved35 @0xfb8c06f200ba466d {
+}
+
+struct CustomReserved36 @0xceeb3687328f0489 {
+}
+
+struct CustomReserved37 @0xf5a083d82a4b02eb {
+}
+
+struct CustomReserved38 @0xfe80891f3ac13743 {
+}
+
+struct CustomReserved39 @0x85586582f6ddb555 {
+}
+
+# EOP10 fork-specific structs
+struct EopControlsState @0xa4b8f242816cbfcc {
+}
+
+struct ModelExt @0xd1d06c516b291666 {
+}
+
+struct LoopdState @0xbedce50b44bd7982 {
+}
+
+struct RecordersHealth @0xd8d93e2e2b58e0cb {
+}
