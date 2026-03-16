@@ -29,7 +29,8 @@ Architecture:
     Hardware Drivers
 
 Supported Platforms:
-    - RK3588 (Rockchip) - Current
+    - RK3588 (Rockchip) - Base tier (4 cameras)
+    - RK3576 (Rockchip) - Premium tier (5 cameras + telephoto)
 """
 
 from openpilot.common.hardware.hal.base import (
@@ -169,4 +170,4 @@ __all__ = [
   'StorageInterface',
 ]
 
-__version__ = "1.0.0"
+__version__ = "1.1.0"

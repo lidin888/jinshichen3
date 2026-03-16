@@ -66,8 +66,8 @@ These baseline features are available on all RK3588 hardware grades.
 | **LCA** | Lane Change Assist - nudgeless auto-lane-change | P3 | 🏗️ Ready | [LCA.md](./controllers/core/LCA.md) |
 | **DLAT** | Dynamic Lateral - Laneful/Laneless switching | P4 | 🏗️ Ready | [DLAT.md](./controllers/core/DLAT.md) |
 | **DLON** | Dynamic Longitudinal - Chill/Experimental switching | P5 | 🏗️ Ready | [DLON.md](./controllers/core/DLON.md) |
-| **MTSC** | Map Turn Speed Control - OSM-based slowing (250-500m) | P6 | ⏸️ Blocked | [MTSC.md](./controllers/core/MTSC.md) |
-| **MSLC** | Map Speed Limit Control - OSM speed limit compliance | P7 | ⏸️ Blocked | [MSLC.md](./controllers/core/MSLC.md) |
+| **MTSC** | Map Turn Speed Control - OSM-based slowing (250-500m) | P6 | ✅ Implemented | [MTSC.md](./controllers/core/MTSC.md) |
+| **MSLC** | Map Speed Limit Control - OSM speed limit compliance | P7 | ✅ Implemented | [MSLC.md](./controllers/core/MSLC.md) |
 | **SOC** | Smart Offset Controller - truck nudge | P8 | 🏗️ Design | [SOC.md](./controllers/core/SOC.md) |
 | **RED** | Road Edge Detection - laneless guardrail | P9 | 🏗️ Design | [RED.md](./controllers/core/RED.md) |
 
@@ -231,8 +231,8 @@ Characteristics: NAV_ROUTE, NAV_INSTRUCTION for mobile app bridge.
 | **LCA** | 🏗️ Ready | modifications to `desire_helper.py` and `lane_change.py` |
 | **DLAT** | 🏗️ Ready | `selfdrive/controls/lib/dlat.py` |
 | **DLON** | 🏗️ Ready | `selfdrive/controls/lib/dlon.py` |
-| **MTSC** | ⏸️ Blocked | `selfdrive/controls/` (needs MAPD) |
-| **MSLC** | ⏸️ Blocked | `selfdrive/controls/` (needs MAPD) |
+| **MTSC** | ✅ Done | `selfdrive/controls/lib/mtsc.py` |
+| **MSLC** | ✅ Done | `selfdrive/controls/lib/mslc.py` |
 | **SOC** | 🏗️ Design | `selfdrive/pathd/soc.py` |
 | **RED** | 🏗️ Design | `selfdrive/controls/lib/red.py` |
 | **ELAT** | ⏸️ Blocked | `selfdrive/pathd/elat.py` (PathD module) |

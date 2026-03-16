@@ -1,0 +1,216 @@
+852b3c958 (multi lcd) modify lcd module name len 128 byte
+e6af86952 (multi lcd) modify multi lcd dtsi and add pro-rk3576x board define RPO_RK3576X
+28b58cf89 (audio) fix pro-box-rk3576 audio no hp-det pin
+b5677fd3d feat(pro-box-rk3576):add Fix the recording and playback issues of pro-box-rk3576
+48380ed16 (multi dtb) fix hdmi and hdmi-ahd dtb select and fix build kernel
+c8f9ffe66 (audio) fix audio hp detect status
+d7c116595 (AHD) fix ahd driver and config
+9cf465b95 (sd update lcd) 1.add sd update lcd module.  2.fix lcd modules.  3.add ahd modules in hdmi-ahd lcd dtsi config. 5. build multi image use ./build.sh M
+531f0c4a8 (pro-rk3576-mid) fix cw2017 uboot read vol, add trickle charging mode
+82471293d feat(pro-rk3576):Add the corresponding AHD camera and MIPI camera-related configurations. By default, it is determined whether to configure as an AHD input through the macro RK3576_AHD.
+49cc4ff13 (otg) fix type-c otg auto switch
+c292c0be2 feat(pro-rk3576):add Add a new screen ID: lcdm048T
+738bba1dd fix( TP ): Update gt1x Touch Panel driver for LCDM013J.
+1be785a3a DeviceTest( pro-box-rk3576 ): Remove [KEY] test.
+4253adf9f fix: bt.
+235d1cc85 fix( DeviceTest ): can fd test issues.
+11a70443f fix(pro-box-rk3576): Restore audio output.
+609dac83d Fix: Bluetooth and Wi-Fi.
+97c457f2b Fix camera flickering issue.
+48a796579 (build) fix build error
+260ee4d82 add qmi_wwan_q driver ,compatible with EC20
+b476c1de7 (pro-box-rk3576) add pro-box-rk3576 board config
+7b0d049d6 (amp level) add AW8733 amplifier level choice
+258d4e7c9 Improve: RTCTest app
+d663dbad9 Revert usbnet.c
+ea64bee3f feat: Add sc4336p IQ file The sc4336p IQ file was created by copying and renaming the existing sc4336 IQ file.
+dcdf51ecb dts( dr4-rk3576x ): Remove DP references
+d9fcd63fd clean
+e43c9f1a8 Fix: DeviceTest Ethernet crash and RPBoardStress/RPCoreStress test report export hangs
+052ed462d feat: Add create_app.
+aa2c21342 fix: 4G network interface name is eth%d, set to usb%d
+31e27fcf6 Revert "Fix: Exclude cdc_ether devices during Ethernet rename"
+194454d69 Fix: Exclude cdc_ether devices during Ethernet rename
+9e947e647 feat: Configure root password
+ec483fd3c (ahd) modify default ahd modules
+a6db43f2a (ahd) add pro-rk3576-mid adh config
+6a34e2b45 (camera) fix camera config
+102828745 (rtc) fix rtc timed start up
+c95d3b64d (lcd) fix lcd mipi config
+c1c3aeb4f (SPK) modify spk output
+ca12440d0 (tp) add ilitek touchpanel for lcdm036J
+1b804237d (dp) add type-c dp function
+bd597a3df (battery) add battery ntc function
+a02a91050 (TP) add gt9xx and ilitek tp auto detect
+f19308b85 kernel-config: Cease auto-merge of RK's kernel fragments
+9dbfa256e build: Update kernel config for RKWIFIBT
+02d6e8486 config: Set LPDDR4 DDR frequency to 1800MHz
+97d0fe277 Kconfig: Disable Btrfs filesystem support
+6945844da Fix: Kernel configuration sorting
+d02f8b97a fix: buildroot compile error
+bb717af5b feat: delete not need board config
+3195ef697 feat: add rtc timed start up test application
+7b57d07c7 feat: enable xs9922 driver and add dts file
+1a5600f1b build: Add ubuntu/debian build rules for sdk
+7894e5b81 fix(pro-rk3576): modify 2 gmac phy-mode to rgmii, and need config tx-delay and rx-delay by soc for pro-rk3576, shoule move R205 to R204, R209 to R208, R169 to R168, R173 to R172
+ede87e919 feat: Add default sound card config and set it at startup
+ad74f8fc8 feat: Add sata and m2 auto mount rules
+b9ecdf383 (pro-rk3576-mid) add dts default lcd config
+12b9c5a4f (gt9xx) fix no tp connect will crash reboot when wakeup
+ce8296a79 (pro-rk3576-mid) fix charging int and charging wakeup
+9c5fced6b (battery) add charging start show logo time,and add show times config
+234b79101 Update DTS
+ff82caa29 Fix: Desktop icons unresponsive to clicks
+a84ea4caf Fix(ethernet): Intermittent IP acquisition after reboot
+d6a3e06ff perf(tp ilitek): Update TP driver for lcdm028T lcdm054R lcdm051R.
+af9fc8744 (dr4-rk3576x) fix recovery key run in loader mode
+595210a48 (dr4-rk3576x) modify audio es8388 use i2c2
+777d154f9 fix: The enable pin of gm8775c must be pulled high before the display screen is displayed
+0da2b92fa (suspend) modify suspend will close led
+889c1e610 (pro-rk3576-mid) fix board model
+b51a1c5dc (devicetest) add pro-rk3576-mid devicetest config
+d7d3cc6db (battery-logo) add battery logo build in
+781973553 (charge) add uboot charge display
+d82f05aef (pro-rk3576-mid) add pro-rk3576-mid csi config
+752c01c74 (rp-power) add uboot rp_power driver
+00a1e62dc (pro-rk3576-mid) add pro-rk3576-mid board config
+82b5a871b feat(touch): Add DTS support for touch rotation
+9cf374505 (audio) add audio power amplifier control AW8733TQR
+a76bcd0ec (dr4-rk3576x) add dr4-rk3576x board config
+6bc9dc4ac (audio) fix audio es8388 record
+cbe0ef09b feat: add TP drivers: Already rotated 90 degrees.
+24e472f25 (audio) add 22.5K audio file playback at es8323
+954ba97f4 Refine kernel configuration and resolve Docker compatibility issues
+c961e69a9 (rp-rk3576) add otg power config
+335dd8e7e (log buffer) modify kernel log buffer size
+48db889dc (camera) add camera sensor support, imx464  os04a10
+f3d948aab feat: add mipi2lvds-gm8775 dtsi files
+c6114e076 feat: always delete kernel/.config when build.sh exec
+a81737e78 feat: add rp-lcd-edp-13.3-15.6-1920-1080.dtsi
+0e6bb9814 fix: nano-rk3576 debian and ubuntu configure wifi to sdio
+725fdd2c6 perf: the record volume of es8388 is too small
+18bde33da feat: 10-1200-1920 tp config error
+fbff0ef05 feat: always rebuild deviceTest
+dbce26512 delete(pro-rk3576x): not need switch OTG mode by S50_otg_host, configure default mode in main dts
+ab56f5409 feat(pro-rk3576x): optimize main dts commenting
+e8551c6ff feat(pro-rk3576x): confgure OTG default mode to host and otg channel ctrl gpio
+25ec98d71 feat(pro-rk3576): remove otg gpio ctrl by rp_power, because ctrled by otg_phy
+84b840b8e feat(rp-rk3576): remove otg gpio ctrl by rp_power, because ctrled by otg_phy
+02b532c53 1. OTG supports ctrl channel switch gpio when switch mode 2. OTG supports configure default mode by dts 3. OTG supports normal switching mode, when USB cable is plugged in
+a5186eac9 feat: optimize es8388 hp det, and plug in headphones to start system
+06bb2ed77 fat: optimize DeviceTest
+495419cbf feat: add nano-rk3576 board config and main dts file, copy from android
+30ad3cf4b feat: optimize DeviceTest
+ad69539e2 feta: set default timezone to Asia/Shanghai
+7b8cd8f2d feat: enable rkcif monitor
+234719653 fix: 8388 headphone detection pin configuration error, add SPK mute pin configuration.
+b9881bfe1 feat: optimize DeviceTest
+f31363a3e fix: rkaiq_3A_server doesn't work properly when three cameras are configured at the same time.
+f5ce7a9d6 perf: force rebuild deviceTest any time
+5e0fb7896 perf: optimize DeviceTest
+73abc20a0 perf: When USB Bluetooth is connected, uart Bluetooth will not be initialized.
+b55ff497c perf: es8388 soundCard configuration does not take effect.
+b563920dd (pro-rk3576x) fix audio hp-det
+ce0c611ee fix(pro-rk3576x): debian/ubuntu wifi/bt driver failed
+2cb6e8b51 test: create a link to pro-rk3576s.ini
+53cc8309c HACK: delay set 'Headphone Switch' to On
+a01905b7c perf: /etc/init.d/S98_ec801e scripts no need to block the init flow
+fe3a8c355 Do not change the eternet ifname when it starts with 'eth'
+42daf9d62 (camera) fix camera config
+f6318a1cf modify pro-rk3576x model ,and add switch host command
+a6c0b4cde (serial driver) add cp210x ch341 ftdi pl2303 usb to serial driver
+1f9010b55 add exfat ntfs fle format
+2ce37adfc (pro-rk3576x) add uart9 config
+f4de7cec7 fix lcd config build error
+bec695fdd add rk3576j support
+db4651ef8 fix lcd config
+2731dc40d modify for pro-rk3576x include rk3576j support
+826b1db81 (pro-rk3576x) fix pro-rk3576x board config
+2b6b1c480 hack fix: rkaiq_3A_server will be abnormal after a camera preview
+32b532848 (pcie) add pcie1 in pro-rk3576x board for rk3576, but can not usb in rk3576s
+f312c45e4 (board config) rename pro-rk3576s to pro-rk3576x
+65d52955b (wifi) modify wifi sdio driver strength
+343d3a2f9 update rpboardstress app
+6177a51fd (devicetest) add pro-rk3576s devicetest config
+4681bcf2c fix ec801 has enough time for dialing
+98dc2d103 (otg mode) add for pro-rk3576s default otg host mode
+6c5622669 (devicetest camera) add techpoint tp2815 preview in app
+24e2e2d71 (ahd) add ahd sensor support , xs9922 nvp6188 tp2815
+a69ae82ce (camera) add pro-rk3576s camera config
+72dde5bec (ethernet) add pcie to ethernet yt6801 driver
+aa23c47e4 (lcd) modify for pro-rk3576s lcd config
+f3a64abec (pro-rk3576s) add pro-rk3576s board config
+3e7402599 feat(test): DeviceTest compatible with nvp6188
+809c494e8 modify pro-rk3576 rp-rk3576 default use camera config
+eab28a23b test: boardtest ignore ttyUSB0~2 if 4G port exit
+165249ea8 fix: update the cpuid get method of DeviceTest
+4ff35e587 test: update device and stress test application
+f5bfa6b95 (serial number) if no write sn ,use random serial number write in vendor storage
+b4778a055 devicetest add stress test
+9fc8823e0 feat: 1. qwaylandwindow support setting window flags and attr 2. qwaylandxdgshell support setting window position
+2e3cec28c fix: Add missing rtctimedstartup app mk files
+58d73abae feat: add rtc timed start up test application
+126fc9003 feat(kernel): first add xs9922 audio config" note: the current recording effect of xs9922 is not good
+51f7ab7cd test: update device, stress applications and test scripts
+35d371399 feat: add rknn test model
+93fe6f947 feat: enable xs9922 kernel driver
+5ee4afbd9 feat(kernel): enable ite it6161 mipi to hdmi driver
+6a5161d01 feat(kernel): enable some leds trigger driver
+b2b2b50bf feat: first add pro-rk3576-video main dts and board config file
+b8dec3295 feat(system): add leds trigger config
+1b4ddad14 feat(kernel): add it6161 mipi to hdmi dts file
+51fca1356 feat: add edp screen dtsi file
+0ce793178 perf: Turn on the fan when starting up
+6e2de9bc7 feat: add ledtrig-serial driver to leds/trigger
+b52817712 fix(kernel): hym8563 can not cannot trigger interrupt
+bde15ce69 (suspend) close 5V for deep sleep
+8060aa506 fix: Ethernet MAC addresses are too similar, causes an inability to connect to the network
+e2c2b9c30 build: now the output image will have additional informations
+9a2de576a build: Remove unnecessary board configurations
+8d43b3fa6 perf: Remove partition userdata and oem
+b3f2bc7b5 Added xs9922 camera driver and dtsi configuration
+8662efb48 1. change ddr rate lp4_2112MHz_lp5_2736MHz to lp4_1800MHz_lp5_2400MHz 2. change debug uart baudrate to 115200 from 1500000
+b4f3cb3f8 Update the DeviceTest application
+c166de14f fix:10-1200-1920 The screen blinks
+fd0b180a9 update sound card config
+8ff283e95 feat(test): Add rp-rk3576.ini for DeviceTest and update DeviceTest
+c9f6c87ba perf: remove some debug info of gc05a2 driver
+8193a38b1 feat: Add camera sc4336p iqfile which is copy from sc4336 iqfile
+47ce2bd23 fix(kernel): fix sc4336p driver build err
+4bf7e0b6b feat: Enable SC4336P camera driver and add config to dtsi file
+37b65423b feat: Add gc05a2 camera config to dtsi
+aab8aaf15 feat: Add rp-rk3576 boardconfig and relevant dts files
+09984ba72 feat(kernel): Enable camera GC05A2 driver
+6e6cf46bd fix(debian): set wifi-bt driver built-in kernel
+f56fd5489 feat(pro-rk3576): Add some screens dts config to pro-rk3576
+9f4f81390 build:   1. Add pro-rk3576 debian/ubuntu build config   2. Add rockchip_wifi_builtin.config to kernel configs
+6614a9c31 feat(pro-rk3576): Enable bt-sco driver and config vs2275s bt pcm
+2c457ad4a fix(pro-rk3576): add nvme_power
+15bdca21c test: update DeviceTest src code
+d15057ddd feat: set the EC801E auto retry connect when connect to network adapter fails
+31bfe7cf6 feat: add docs
+302c06e92 build: add some pre-download source to buildroot/dl
+bc2762ee7 perf: delete not need files.diff
+c31d32dda feat: add some lcd dtsi files
+afb329e18 perf: optimize gmac0 tx_delay
+4d4ef9849 feat: add gmac1 rest pin config
+73f17fc6a fix: camera pwd-gpio conflict uart5-rx
+3d7fbf7d1 fix: wifi regon pin config error
+f226f33fb fix: host-python3 compile error
+875c1f898 add system flag for breath lamp
+220fd88d0 (test app) add test app devicetest rpcorestress rpboardstress
+9b9b98d01 modify ec801e default public network mode
+cffb53e08 add 4G network config
+15d6b3952 modify pro-rk3586.dts to unix format
+6097ba539 (rp_gpio) add rp_gpio config
+9f8ce8936 add nca9555 i2c to gpio driver
+2d17d36d0 add 4G ec801 usb id
+12cfc93e0 (touchscreen) add gt9xx driver
+d4aa7b953 (rp driver) add rp_power rp_gpio rp_fan stm706 drivers
+1afff65fc (board) add pro-rk3576 board config
+2ad4ad62b (build.sh) add init option link to chip and chose config
+863e911df fix: unable to compile due to missing files.
+212a57447 feat: add .gitignore file
+6120b2aa4 update sdk to linux6.1-rkr6(rk3576_linux6.1_release_v1.2.0_20250620)
+6f92d83c0 update sdk to linux6.1-rkr3.1(rk3576_linux6.1_release_v1.0.0_20240620), commit on 20240725
+47c821e2a feat: base versino, based on rk3576_linux6.1_beta_v0.1.0_20240420, commit on 20240619

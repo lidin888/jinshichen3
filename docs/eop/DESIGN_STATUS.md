@@ -219,8 +219,8 @@ The following have been implemented:
 | [DLAT.md](./controllers/core/DLAT.md) | ✅ Complete | ✅ Implemented (`dlat.py`) |
 | [DLON.md](./controllers/core/DLON.md) | ✅ Complete | ✅ Implemented (`dlon.py`) |
 | [MAPD.md](./daemons/core/MAPD.md) | ✅ Complete | ✅ Implemented (`system/mapd/`) |
-| [MTSC.md](./controllers/core/MTSC.md) | ✅ Complete | 🏗️ Ready (MAPD done) |
-| [MSLC.md](./controllers/core/MSLC.md) | ✅ Complete | 🏗️ Ready (MAPD done) |
+| [MTSC.md](./controllers/core/MTSC.md) | ✅ Complete | ✅ Implemented (`mtsc.py`) |
+| [MSLC.md](./controllers/core/MSLC.md) | ✅ Complete | ✅ Implemented (`mslc.py`) |
 | [ELAT.md](./controllers/enhanced/ELAT.md) | ✅ Complete | ⏳ Blocked on stereo |
 | [ELON.md](./controllers/enhanced/ELON.md) | ✅ Complete | ⏳ Blocked on stereo |
 | [RCD.md](./controllers/enhanced/RCD.md) | ✅ Complete | ⏳ Blocked on SceneSeg |
@@ -262,8 +262,8 @@ The following have been implemented:
 
 | Component | Parameters | UI Toggle | Controller Code | Status |
 |-----------|------------|-----------|-----------------|--------|
-| **MTSC** | EOPMTSCEnabled | ✅ | ❌ NONE | 🏗️ Ready (MAPD done) |
-| **MSLC** | EOPMSLCEnabled | ⬜ | ❌ NONE | 🏗️ Ready (MAPD done) |
+| **MTSC** | EOPMTSCEnabled | ✅ | ✅ `mtsc.py` | ✅ Implemented |
+| **MSLC** | EOPMSLCEnabled | ✅ | ✅ `mslc.py` | ✅ Implemented |
 | **NAVD** | EOPNavEnabled, EOPNavSource | ✅ | ❌ NONE | 🏗️ Ready to implement |
 | **TRIPD** | EOPTrip* | ✅ | ❌ NONE | 🏗️ Ready to implement |
 | **ELAT/ELON/RCD/AEB** | Various | ✅ | ❌ NONE | ⏳ Stereo features pending |
@@ -293,13 +293,13 @@ Week 2+: Stereo setup → ELAT/ELON/RCD
 - ✅ MAPD - Tile-based OSM daemon implemented
 
 ### This Week
-1. **MTSC Implementation** - 1 day, create `mtsc.py`
-   - Map Turn Speed Control using MAPD curvature data
-   - Integrate into `longitudinal_planner.py`
+1. **MTSC/MSLC Integration** - 4 hours
+   - Wire MTSC and MSLC into `longitudinal_planner.py`
+   - Test on highway with known curves and speed limits
 
-2. **MSLC Implementation** - 1 day, create `mslc.py`
-   - Map Speed Limit Control using MAPD speed limit data
-   - Integrate into `longitudinal_planner.py`
+2. **NAVD Implementation** - 3 days, create `system/navd/`
+   - BLE GATT service for mobile app navigation bridge
+   - Route data forwarding to MAPD
 
 ### Next Week
 3. **NAVD Daemon** - 3 days, create `system/navd/`
