@@ -29,7 +29,7 @@ MIN_QUERY_INTERVAL = 5.0  # Minimum seconds between OSM queries
 CACHE_HIT_RADIUS = 500  # meters - use cache if within this distance
 
 
-class MapDD:
+class MapD:
   """
   Map Daemon - provides OSM-based road geometry and speed limits.
   
