@@ -17,6 +17,7 @@ from openpilot.selfdrive.controls.lib.latcontrol_pid import LatControlPID
 from openpilot.selfdrive.controls.lib.latcontrol_angle import LatControlAngle, STEER_ANGLE_SATURATION_THRESHOLD
 from openpilot.selfdrive.controls.lib.latcontrol_torque import LatControlTorque
 from openpilot.selfdrive.controls.lib.longcontrol import LongControl
+from openpilot.selfdrive.controls.lib.dlat import DLAT
 from openpilot.selfdrive.locationd.helpers import PoseCalibrator, Pose
 
 State = log.SelfdriveState.OpenpilotState
@@ -50,6 +51,10 @@ class Controls:
 
     self.LoC = LongControl(self.CP)
     self.VM = VehicleModel(self.CP)
+    
+    # EOP: DLAT (Dynamic Lateral Profile)
+    self.dlat = DLAT()
+    
     self.LaC: LatControl
     if self.CP.steerControlType == car.CarParams.SteerControlType.angle:
       self.LaC = LatControlAngle(self.CP, self.CI)
@@ -90,6 +95,9 @@ class Controls:
 
     CC = car.CarControl.new_message()
     CC.enabled = self.sm['selfdriveState'].enabled
+    
+    # EOP: DLAT - Update lateral profile mode
+    dlat_use_laneless, dlat_mode, dlat_state = self.dlat.update(model_v2)
 
     # EOP: ALCC (Always Lane Centering Control)
     alcc_enabled = self.params.get_bool("EOPLatALCC")
@@ -216,6 +224,12 @@ class Controls:
     cs.lateralPlanMonoTime = self.sm.logMonoTime['modelV2']
     cs.desiredCurvature = self.desired_curvature
     cs.longControlState = self.LoC.long_control_state
+    
+    # EOP: DLAT debug info
+    cs.dlatMode = dlat_mode
+    cs.dlatState = dlat_state
+    cs.dlatLaneConfidence = self.dlat.lane_confidence
+    cs.dlatUseLaneless = dlat_use_laneless
     cs.upAccelCmd = float(self.LoC.pid.p)
     cs.uiAccelCmd = float(self.LoC.pid.i)
     cs.ufAccelCmd = float(self.LoC.pid.f)

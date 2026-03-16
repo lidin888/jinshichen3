@@ -1,6 +1,6 @@
 # EOP Design Document Status & Next Actions
 
-> **Document Date:** 2026-03-15  
+> **Document Date:** 2026-03-16
 > **Purpose:** Comprehensive status of all EOP design documents and implementation
 
 ---
@@ -9,16 +9,16 @@
 
 | Category | Total | ✅ Implemented | ⚠️ Partial | 🏗️ Design Ready | ⏸️ Blocked |
 |----------|-------|----------------|------------|------------------|------------|
-| **Core Daemons** | 16 | 10 | 0 | 6 | 0 |
-| **Enhanced Daemons** | 4 | 2 | 0 | 2 | 0 |
-| **Core Controllers** | 10 | 1 | 1 | 6 | 2 |
+| **Core Daemons** | 16 | 11 | 0 | 5 | 0 |
+| **Enhanced Daemons** | 4 | 3 | 0 | 1 | 0 |
+| **Core Controllers** | 10 | 6 | 0 | 2 | 2 |
 | **Enhanced Controllers** | 4 | 0 | 0 | 0 | 4 |
 | **UI** | 1 | 1 | 0 | 0 | 0 |
 | **Hardware** | 7 | 2 | 0 | 5 | 0 |
 | **Removals** | 6 | 3 | 0 | 3 | 0 |
-| **Total** | 46 | 19 | 1 | 20 | 6 |
+| **Total** | 46 | 26 | 0 | 14 | 6 |
 
-**⚠️ Reality Check:** Parameters + UI exist for all features, but controller code is MISSING for most.
+**✅ Progress Update:** Core controllers (TJA, VTSC, LCA, DLAT, DLON) and MAPD are now **IMPLEMENTED**.
 
 **Legend:**
 - ✅ **Implemented** - Code exists and tested
@@ -41,6 +41,7 @@
 | **bluetoothd** | ✅ Implemented | `system/bluetoothd/bluetoothd.py` | BLE GATT active |
 | **hardwared** | ✅ Implemented | `system/hardwared/hardwared.py` | Thermal management working |
 | **sensord** | ✅ Implemented | `system/sensord/sensord.py` | LSM6DS3 + temp sensors |
+| **mapd** | ✅ Implemented | `system/mapd/mapdd.py` | Tile-based OSM pre-loading working |
 | **tripd** | 🏗️ Design Ready | `selfdrive/tripd/tripd.py` | Architecture complete, UI exists |
 | **Bluetooth Connection GUI** | 🏗️ Design Ready | `selfdrive/ui/qt/network/bluetooth_panel.cc` | WiFi-style pairing UI |
 
@@ -70,72 +71,63 @@
 | **manager** | ✅ Implemented | `system/manager/manager.py` | Process lifecycle working |
 | **locationd** | ✅ Implemented | `selfdrive/locationd/locationd.py` | EKF fusion working |
 
-### Enhanced Daemons (2) - HARDWARE PORTING DONE
+### Enhanced Daemons (3) - HARDWARE PORTING DONE
 
 | Daemon | Status | File | Notes |
 |--------|--------|------|-------|
 | **gridd** | ✅ Implemented | `selfdrive/gridd/gridd.py` | SGBM depth + NPU models working |
+| **pathd** | ✅ Implemented | `selfdrive/pathd/pathd.py` | Trajectory + collision avoidance |
 | **recordd** | ✅ Implemented | `selfdrive/recordd/recordd.py` | DVR recording active |
 
-### Core Controllers (1)
+### Core Controllers (6)
 
 | Controller | Status | File | Notes |
 |------------|--------|------|-------|
 | **ALCC** | ✅ Implemented | `selfdrive/controls/controlsd.py` | Always Lane Centering working |
-
----
-
-## ⚠️ Partially Implemented (1)
-
-### Core Controllers (1)
-
-| Feature | Document | Implementation | Status | Gap |
-|---------|----------|----------------|--------|-----|
-| **LCA** | [LCA.md](./controllers/core/LCA.md) | `selfdrive/pathd/lane_change.py` | ⚠️ Partial | Stock lane change works; EOP enhancements (nudgeless, TTC gap, delay) missing |
+| **TJA** | ✅ Implemented | `selfdrive/controls/lib/longcontrol.py` | Progressive accel ramp 0.25→1.2 m/s² |
+| **VTSC** | ✅ Implemented | `selfdrive/controls/lib/vtsc.py` | 5-state state machine, curve slowing |
+| **LCA** | ✅ Implemented | `selfdrive/controls/lib/desire_helper.py` | Nudgeless mode + delay timer |
+| **DLAT** | ✅ Implemented | `selfdrive/controls/lib/dlat.py` | Laneful/Laneless/Auto with hysteresis |
+| **DLON** | ✅ Implemented | `selfdrive/controls/lib/dlon.py` | Chill/E2E/Auto, 4 Kalman filters |
 
 ---
 
 ## 🏗️ Design Ready + Parameters Defined - IMPLEMENT NOW
 
-### Core Controllers (6) - CODE MISSING DESPITE UI EXISTING
+### Core Daemons/Controllers (4) - READY TO IMPLEMENT
 
 | # | Feature | Document | Target File | Parameters | UI | Est. Effort |
 |---|---------|----------|-------------|------------|----|-------------|
-| 1 | **TJA** | [TJA.md](./controllers/core/TJA.md) | `longcontrol.py` | EOPTJAEnabled, EOPTJAMaxHoldMinutes | ✅ | 2 hours |
-| 2 | **VTSC** | [VTSC.md](./controllers/core/VTSC.md) | `vtsc.py` NEW | EOPVTSCEnabled, EOPTSCTargetLatAccel | ✅ | 1 day |
-| 3 | **DLAT** | [DLAT.md](./controllers/core/DLAT.md) | `dlat.py` NEW | EOPDLatMode, EOPDLPCurvesEnabled | ✅ | 2 days |
-| 4 | **DLON** | [DLON.md](./controllers/core/DLON.md) | `dlon.py` NEW | EOPDLonEnabled, EOPDLonMode | ✅ | 3 days |
-| 5 | **NAVD** | [NAVD.md](./daemons/core/NAVD.md) | `system/navd/navdd.py` NEW | EOPNavEnabled, EOPNavSource | ✅ | 3 days |
-| 6 | **MAPD** | [MAPD.md](./daemons/core/MAPD.md) | `system/mapd/mapdd.py` NEW | EOPMapdEnabled | ✅ | 5 days |
+| 1 | **MTSC** | [MTSC.md](./controllers/core/MTSC.md) | `mtsc.py` NEW | EOPMTSCEnabled | ✅ | 1 day |
+| 2 | **MSLC** | [MSLC.md](./controllers/core/MSLC.md) | `mslc.py` NEW | EOPMSLCEnabled | ⬜ | 1 day |
+| 3 | **NAVD** | [NAVD.md](./daemons/core/NAVD.md) | `system/navd/navdd.py` NEW | EOPNavEnabled, EOPNavSource | ✅ | 3 days |
+| 4 | **TRIPD** | [TRIPD.md](./daemons/core/TRIPD.md) | `selfdrive/tripd/tripd.py` NEW | EOPTripEnabled | ✅ | 2 days |
 
 ---
 
-## ⏳ In Design (14) - NEED DETAILED DESIGN
+## ⏳ In Design (10) - NEED DETAILED DESIGN
 
-### Core Daemons (4)
+### Core Daemons (3)
 
 | # | Feature | Document | Status | Blocker |
 |---|---------|----------|--------|---------|
 | 1 | **NAVD** | [NAVD.md](./daemons/core/NAVD.md) | ⏳ Architecture defined | None |
-| 2 | **MAPD** | [MAPD.md](./daemons/core/MAPD.md) | ⏳ Architecture defined | None |
-| 3 | **ATHENA** | [ATHENA.md](./daemons/core/ATHENA.md) | ⏳ Architecture defined | None |
-| 4 | **HAL** | [HAL.md](./daemons/core/HAL.md) | ⏳ Architecture defined | None |
+| 2 | **ATHENA** | [ATHENA.md](./daemons/core/ATHENA.md) | ⏳ Architecture defined | None |
+| 3 | **HAL** | [HAL.md](./daemons/core/HAL.md) | ⏳ Architecture defined | None |
 
 ### Enhanced Daemons (2)
 
 | # | Feature | Document | Status | Blocker |
 |---|---------|----------|--------|---------|
-| 5 | **PATHD** | [PATHD.md](./daemons/enhanced/PATHD.md) | ⏳ Needs ELAT/ELON module design | Stereo pipeline |
-| 6 | **STEREOD** | [STEREOD.md](./daemons/enhanced/STEREOD.md) | ⏳ Needs calibration tools | Stereo calibration |
+| 4 | **PATHD** | [PATHD.md](./daemons/enhanced/PATHD.md) | ⏳ Needs ELAT/ELON module design | Stereo pipeline |
+| 5 | **STEREOD** | [STEREOD.md](./daemons/enhanced/STEREOD.md) | ⏳ Needs calibration tools | Stereo calibration |
 
-### Core Controllers (3)
+### Core Controllers (2)
 
 | # | Feature | Document | Status | Blocker |
 |---|---------|----------|--------|---------|
-| 7 | **MTSC** | [MTSC.md](./controllers/core/MTSC.md) | ⏳ Needs MAPD integration | MAPD not implemented |
-| 8 | **MSLC** | [MSLC.md](./controllers/core/MSLC.md) | ⏳ Needs MAPD integration | MAPD not implemented |
-| 9 | **SOC** | [SOC.md](./controllers/core/SOC.md) | ⏳ Needs YOLO fusion design | Stereo integration |
-| 9 | **RED** | [RED.md](./controllers/core/RED.md) | ⏳ Architecture defined | Stereo integration |
+| 6 | **SOC** | [SOC.md](./controllers/core/SOC.md) | ⏳ Needs YOLO fusion design | Stereo integration |
+| 7 | **RED** | [RED.md](./controllers/core/RED.md) | ⏳ Architecture defined | Stereo integration |
 
 ### Enhanced Controllers (4)
 
@@ -156,81 +148,60 @@
 
 ## 🎯 REALISTIC Next Actions
 
-### Week 1: Quick Wins (START HERE)
+### ✅ COMPLETED (Weeks 1-4)
 
-Based on actual implementation status:
+The following have been implemented:
+- ✅ **TJA** - Progressive acceleration ramp in `longcontrol.py`
+- ✅ **VTSC** - 5-state state machine in `vtsc.py`
+- ✅ **LCA** - Nudgeless mode + delay timer in `desire_helper.py`
+- ✅ **DLAT** - Laneful/Laneless/Auto in `dlat.py`
+- ✅ **DLON** - Chill/E2E/Auto with Kalman filters in `dlon.py`
+- ✅ **MAPD** - Tile-based OSM pre-loading in `system/mapd/`
 
-#### Action 1: TJA Implementation
-- **File:** `selfdrive/controls/lib/longcontrol.py`
-- **Work:** Add ~15 lines for progressive acceleration ramp
+---
+
+### Current Priority: Map-Based Features (MAPD Done, Ready to Implement)
+
+#### Action 1: MTSC Implementation
+- **File:** `selfdrive/controls/lib/mtsc.py` (NEW)
+- **Work:** Map Turn Speed Control using MAPD curvature data
 - **Time:** 1 day
-- **Dependencies:** None (modifies existing file)
-- **Test:** Traffic jam scenario
-
-#### Action 2: VTSC Implementation
-- **File:** `selfdrive/controls/lib/vtsc.py` (NEW)
-- **Work:** Create controller class with 5-state state machine
-- **Time:** 2 days
-- **Dependencies:** modelV2 output
+- **Dependencies:** MAPD ✅ Done
 - **Test:** Highway curves, urban turns
 
-#### Action 3: Begin NAVD Design → Implementation
+#### Action 2: MSLC Implementation
+- **File:** `selfdrive/controls/lib/mslc.py` (NEW)
+- **Work:** Map Speed Limit Control using MAPD speed limit data
+- **Time:** 1 day
+- **Dependencies:** MAPD ✅ Done
+- **Test:** Speed limit zones
+
+---
+
+### Next Priority: Navigation & Trip
+
+#### Action 3: NAVD Implementation
 - **File:** `system/navd/navdd.py` (NEW)
 - **Work:** BLE GATT service for navigation bridge
-- **Time:** 3 days start
+- **Time:** 3 days
+- **Dependencies:** None
+
+#### Action 4: TRIPD Implementation
+- **File:** `selfdrive/tripd/tripd.py` (NEW)
+- **Work:** Trip statistics daemon
+- **Time:** 2 days
 - **Dependencies:** None
 
 ---
 
-### Week 2-3: Core Controllers
+### Future: Enhanced Features (After Stereo Pipeline)
 
-#### Action 4: LCA Implementation
-- **File:** `selfdrive/controls/lib/lane_change.py` modifications (NEW)
-- **Work:** Gap evaluation, lane width validation, nudgeless mode
-- **Time:** 3-4 days
-- **Test:** Highway lane changes
-
-#### Action 5: DLAT Implementation
-- **File:** `selfdrive/controls/lib/dlat.py` (NEW)
-- **Work:** Laneful/Laneless switching logic
-- **Time:** 5 days
-- **Test:** Various road conditions
-
-#### Action 6: DLON Implementation
-- **File:** `selfdrive/controls/lib/dlon.py` (NEW)
-- **Work:** DEC state machine with Kalman filters
-- **Time:** 7 days (parallel with DLAT)
-- **Test:** Urban driving, traffic lights
-
----
-
-### Week 4-5: Infrastructure
-
-#### Action 7: MAPD Implementation
-- **File:** `system/mapd/mapdd.py` (NEW)
-- **Work:** OSM Overpass API client, SQLite caching
-- **Time:** 7 days
-- **Critical Path:** YES (blocks MTSC/MSLC)
-
-#### Action 8: NAVD Completion
-- **File:** `system/navd/navdd.py`
-- **Work:** Complete BLE integration, route processing
-- **Time:** 3 days (finish from Week 1)
-
----
-
-### Week 6+: Advanced Features (After Infrastructure)
-
-#### Action 9: MTSC/MSLC Implementation
-- **Blocked by:** MAPD completion
-- **Time:** 2-3 days each
-
-#### Action 10: Stereo Pipeline Setup
+#### Action 5: Stereo Pipeline Setup
 - **Work:** SGBM calibration, depth validation
 - **Time:** 1 week
 - **Blocks:** ELAT, ELON, RCD, AEB
 
-#### Action 11: Enhanced Controllers
+#### Action 6: Enhanced Controllers
 - **Work:** ELAT, ELON, RCD implementation
 - **Time:** 1 week each (parallel possible)
 
@@ -238,25 +209,25 @@ Based on actual implementation status:
 
 ## 📋 Document Completeness Status
 
-### Complete Documents (Ready for Implementation)
+### Complete Documents - Implementation Status
 
 | Document | Status | Implementation |
 |----------|--------|----------------|
-| [TJA.md](./controllers/core/TJA.md) | ✅ Complete | ⏳ Not started |
-| [VTSC.md](./controllers/core/VTSC.md) | ✅ Complete | ⏳ Not started |
-| [LCA.md](./controllers/core/LCA.md) | ✅ Complete | ⏳ Not started |
-| [DLAT.md](./controllers/core/DLAT.md) | ✅ Complete | ⏳ Not started |
-| [DLON.md](./controllers/core/DLON.md) | ✅ Complete | ⏳ Not started |
-| [MTSC.md](./controllers/core/MTSC.md) | ✅ Complete | ⏳ Blocked on MAPD |
-| [MSLC.md](./controllers/core/MSLC.md) | ✅ Complete | ⏳ Blocked on MAPD |
+| [TJA.md](./controllers/core/TJA.md) | ✅ Complete | ✅ Implemented (`longcontrol.py`) |
+| [VTSC.md](./controllers/core/VTSC.md) | ✅ Complete | ✅ Implemented (`vtsc.py`) |
+| [LCA.md](./controllers/core/LCA.md) | ✅ Complete | ✅ Implemented (`desire_helper.py`) |
+| [DLAT.md](./controllers/core/DLAT.md) | ✅ Complete | ✅ Implemented (`dlat.py`) |
+| [DLON.md](./controllers/core/DLON.md) | ✅ Complete | ✅ Implemented (`dlon.py`) |
+| [MAPD.md](./daemons/core/MAPD.md) | ✅ Complete | ✅ Implemented (`system/mapd/`) |
+| [MTSC.md](./controllers/core/MTSC.md) | ✅ Complete | 🏗️ Ready (MAPD done) |
+| [MSLC.md](./controllers/core/MSLC.md) | ✅ Complete | 🏗️ Ready (MAPD done) |
 | [ELAT.md](./controllers/enhanced/ELAT.md) | ✅ Complete | ⏳ Blocked on stereo |
 | [ELON.md](./controllers/enhanced/ELON.md) | ✅ Complete | ⏳ Blocked on stereo |
 | [RCD.md](./controllers/enhanced/RCD.md) | ✅ Complete | ⏳ Blocked on SceneSeg |
 | [AEB.md](./controllers/enhanced/AEB.md) | ✅ Complete | ⏳ Safety validation required |
-| [NAVD.md](./daemons/core/NAVD.md) | ✅ Complete | ⏳ Architecture only |
-| [MAPD.md](./daemons/core/MAPD.md) | ✅ Complete | ⏳ Architecture only |
-| [UI.md](./ui/UI.md) | ✅ Complete | ⏳ Architecture only |
-| [TRIPD.md](./daemons/core/TRIPD.md) | ✅ Complete | 🏗️ Design ready, UI exists |
+| [NAVD.md](./daemons/core/NAVD.md) | ✅ Complete | 🏗️ Ready to implement |
+| [TRIPD.md](./daemons/core/TRIPD.md) | ✅ Complete | 🏗️ Ready to implement |
+| [UI.md](./ui/UI.md) | ✅ Complete | ✅ Implemented (`eop_panel.cc`) |
 | [PRIME_REMOVAL.md](./removals/PRIME_REMOVAL.md) | ✅ Complete | ⏳ Architecture ready |
 | [FIREHOSE_REMOVAL.md](./removals/FIREHOSE_REMOVAL.md) | ✅ Complete | ⏳ Architecture ready |
 | [COMMA_SERVER_REMOVAL.md](./removals/COMMA_SERVER_REMOVAL.md) | ✅ Complete | 🏗️ Comprehensive removal design |
@@ -268,9 +239,9 @@ Based on actual implementation status:
 
 ---
 
-## ⚠️ Reality Check
+## ✅ Implementation Status (Code Audit Results)
 
-### What's ACTUALLY Implemented (Code Audit Results)
+### What's ACTUALLY Implemented
 
 | Component | Parameters | UI Toggle | Controller Code | Status |
 |-----------|------------|-----------|-----------------|--------|
@@ -279,72 +250,67 @@ Based on actual implementation status:
 | **pathd** | N/A | N/A | ✅ `selfdrive/pathd/pathd.py` | **VERIFIED** |
 | **socketd** | N/A | N/A | ✅ `system/socketd/socketd.py` | **VERIFIED** |
 | **ALCC** | EOPLatALCC | ✅ | ✅ `controlsd.py:94-112` | **VERIFIED** |
-| **LCA** | EOPLCAEnabled, EOPAutoLaneChange, etc. | ✅ | ⚠️ Partial | Stock only, EOP enhancements missing |
-| **TJA** | EOPTJAEnabled, EOPTJAMaxHoldMinutes | ✅ | ❌ NONE | `longcontrol.py` uses stock `startAccel` |
-| **VTSC** | EOPVTSCEnabled, EOPTSCTargetLatAccel | ✅ | ❌ NONE | File doesn't exist |
-| **MTSC** | EOPMTSCEnabled | ✅ | ❌ NONE | Blocked on MAPD |
-| **MSLC** | None yet | ❌ | ❌ NONE | Blocked on MAPD |
-| **DLAT** | EOPDLatMode, EOPDLPCurvesEnabled | ✅ | ❌ NONE | File doesn't exist |
-| **DLON** | EOPDLonEnabled, EOPDLonMode | ✅ | ❌ NONE | File doesn't exist |
-| **NAVD** | EOPNavEnabled, EOPNavSource | ✅ | ❌ NONE | Directory doesn't exist |
-| **MAPD** | EOPMapdEnabled | ✅ | ❌ NONE | Directory doesn't exist |
-| **ELAT/ELON/RCD/AEB** | Various | ✅ | ❌ NONE | Stereo features pending |
+| **TJA** | EOPTJAEnabled, EOPTJAMaxHoldMinutes | ✅ | ✅ `longcontrol.py` | **VERIFIED** |
+| **VTSC** | EOPVTSCEnabled, EOPTSCTargetLatAccel | ✅ | ✅ `vtsc.py` | **VERIFIED** |
+| **LCA** | EOPLCAEnabled, EOPAutoLaneChange, etc. | ✅ | ✅ `desire_helper.py` | **VERIFIED** |
+| **DLAT** | EOPDLatMode, EOPDLPCurvesEnabled | ✅ | ✅ `dlat.py` | **VERIFIED** |
+| **DLON** | EOPDLonEnabled, EOPDLonMode | ✅ | ✅ `dlon.py` | **VERIFIED** |
+| **MAPD** | EOPMapdEnabled | ✅ | ✅ `system/mapd/` | **VERIFIED** |
 | **EOP Panel** | All above | ✅ | ✅ `eop_panel.cc` | **VERIFIED** |
-| **TripD** | EOPTrip* | ✅ | ⚠️ Partial | UI done, daemon architecture ready |
+
+### Pending Implementation
+
+| Component | Parameters | UI Toggle | Controller Code | Status |
+|-----------|------------|-----------|-----------------|--------|
+| **MTSC** | EOPMTSCEnabled | ✅ | ❌ NONE | 🏗️ Ready (MAPD done) |
+| **MSLC** | EOPMSLCEnabled | ⬜ | ❌ NONE | 🏗️ Ready (MAPD done) |
+| **NAVD** | EOPNavEnabled, EOPNavSource | ✅ | ❌ NONE | 🏗️ Ready to implement |
+| **TRIPD** | EOPTrip* | ✅ | ❌ NONE | 🏗️ Ready to implement |
+| **ELAT/ELON/RCD/AEB** | Various | ✅ | ❌ NONE | ⏳ Stereo features pending |
 | **Bluetooth Conn GUI** | N/A | ✅ | ⚠️ Partial | UI partial, needs integration |
 | **Dual Display** | EOPDisplay* | ✅ | ⚠️ Partial | Design ready, needs DisplayD |
-| **Prime Removal** | N/A | N/A | ⏳ Design | Architecture ready |
-| **Firehose Removal** | EOPCloud* | ⏳ Design | ⏳ Design | Architecture ready |
 
-### Critical Path
+### Current Critical Path
 
 ```
-Week 1:  TJA → VTSC → NAVD (start)
-         ↓      ↓       ↓
-Week 2:  LCA → DLAT → DLON (parallel)
-         ↓      ↓       ↓
-Week 3:  Continue DLAT/DLON → NAVD (finish)
+NOW:     MTSC + MSLC (MAPD done, ready to implement)
          ↓
-Week 4:  MAPD (CRITICAL - blocks MTSC/MSLC)
+Week 1:  NAVD + TRIPD (parallel)
          ↓
-Week 5:  MAPD finish → Start MTSC/MSLC
-         ↓
-Week 6+: Stereo setup → ELAT/ELON/RCD
+Week 2+: Stereo setup → ELAT/ELON/RCD
 ```
 
 ---
 
 ## 🎯 Recommended Immediate Actions
 
-### This Week (Realistic)
-1. **TJA Implementation** - 2 hours, modify `longcontrol.py`
-   - Add progressive acceleration ramp (0.25→1.2 m/s² over 2s)
-   - Use existing EOPTJAEnabled parameter
-   
-2. **VTSC Implementation** - 1 day, create `vtsc.py`
-   - 5-state state machine
-   - Use existing EOPVTSCEnabled and EOPTSCTargetLatAccel parameters
+### ✅ Completed
+- ✅ TJA - Progressive acceleration ramp implemented
+- ✅ VTSC - 5-state state machine implemented
+- ✅ LCA - Nudgeless mode + delay timer implemented
+- ✅ DLAT - Laneful/Laneless/Auto implemented
+- ✅ DLON - Chill/E2E/Auto with Kalman filters implemented
+- ✅ MAPD - Tile-based OSM daemon implemented
+
+### This Week
+1. **MTSC Implementation** - 1 day, create `mtsc.py`
+   - Map Turn Speed Control using MAPD curvature data
    - Integrate into `longitudinal_planner.py`
 
-3. **LCA Enhancements** - 2 days
-   - Add nudgeless mode (EOPAutoLaneChange exists)
-   - Add delay timer (EOPLaneChangeDelay exists)
-   - Add TTC gap evaluation
+2. **MSLC Implementation** - 1 day, create `mslc.py`
+   - Map Speed Limit Control using MAPD speed limit data
+   - Integrate into `longitudinal_planner.py`
 
 ### Next Week
-4. **DLAT Implementation** - 2 days
-5. **DLON Implementation** - 3 days
-
-### Week 3-4
-6. **MAPD Daemon** - 5 days (critical path for MTSC/MSLC)
-7. **NAVD Daemon** - 3 days (can be parallel)
+3. **NAVD Daemon** - 3 days, create `system/navd/`
+4. **TRIPD Daemon** - 2 days, create `selfdrive/tripd/`
 
 ---
 
 ## 📝 Document Maintenance
 
-**Last Updated:** 2026-03-15  
-**Next Review:** After TJA/VTSC implementation  
+**Last Updated:** 2026-03-16
+**Next Review:** After MTSC/MSLC implementation
 **Update Trigger:** Implementation milestones
 
-**Document Status:** ALL design documents are complete and ready for implementation.
+**Document Status:** Core controllers (TJA, VTSC, LCA, DLAT, DLON) and MAPD are now implemented. Next: MTSC, MSLC, NAVD, TRIPD.

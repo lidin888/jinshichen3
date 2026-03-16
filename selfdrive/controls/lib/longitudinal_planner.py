@@ -17,6 +17,8 @@ from openpilot.common.swaglog import cloudlog
 
 # EOP: Vision Turn Speed Control
 from openpilot.selfdrive.controls.lib.vtsc import VTSC
+# EOP: Dynamic Longitudinal Profile
+from openpilot.selfdrive.controls.lib.dlon import DLON
 
 LON_MPC_STEP = 0.2  # first step is 0.2s
 A_CRUISE_MAX_VALS = [1.6, 1.2, 0.8, 0.6]
@@ -75,6 +77,11 @@ class LongitudinalPlanner:
     # EOP: VTSC initialization
     self.vtsc = VTSC()
     self.vtsc_v_target = None
+    
+    # EOP: DLON initialization
+    self.dlon = DLON()
+    self.dlon_e2e_enabled = False
+    self.dlon_result = {'mode': 'Disabled', 'e2e_enabled': False}
 
   @staticmethod
   def parse_model(model_msg):
@@ -97,7 +104,16 @@ class LongitudinalPlanner:
     return x, v, a, j, throttle_prob
 
   def update(self, sm):
-    mode = 'blended' if sm['selfdriveState'].experimentalMode else 'acc'
+    # EOP: DLON - Dynamic Longitudinal Profile
+    # DLON can override experimental mode based on environmental triggers
+    self.dlon_result = self.dlon.update(sm, mpc_crash_cnt=getattr(self.mpc, 'crash_cnt', 0))
+    self.dlon_e2e_enabled = self.dlon_result['e2e_enabled']
+    
+    # Determine mode: use DLON override if enabled, otherwise use selfdriveState
+    if self.dlon.enabled and self.dlon.mode.name == 'AUTO':
+      mode = 'blended' if self.dlon_e2e_enabled else 'acc'
+    else:
+      mode = 'blended' if sm['selfdriveState'].experimentalMode else 'acc'
 
     if len(sm['carControl'].orientationNED) == 3:
       accel_coast = get_coast_accel(sm['carControl'].orientationNED[1])
@@ -210,5 +226,9 @@ class LongitudinalPlanner:
     longitudinalPlan.shouldStop = bool(self.output_should_stop)
     longitudinalPlan.allowBrake = True
     longitudinalPlan.allowThrottle = bool(self.allow_throttle)
+    
+    # EOP: DLON debug info
+    longitudinalPlan.dlonMode = self.dlon_result['mode']
+    longitudinalPlan.dlonE2EEnabled = self.dlon_e2e_enabled
 
     pm.send('longitudinalPlan', plan_send)

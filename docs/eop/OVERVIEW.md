@@ -137,7 +137,7 @@ Quick reference:
 | Daemon | Role | Rate | Doc |
 |--------|------|------|-----|
 | `v4l2d` | All camera capture (dynamic discovery, MPLANE) | 20 Hz | [V4L2D.md](./daemons/core/V4L2D.md) |
-| `tripd` | Trip statistics (distance, time, engagement) | 20 Hz | [TRIPD.md](./daemons/core/TRIPD.md) |
+| `tripd` | Trip statistics (distance, time, engagement) | 1 Hz | [TRIPD.md](./daemons/core/TRIPD.md) |
 | `modeld` | Driving NN (vision + policy) — NPU 0 + 2 | 20 Hz | [MODELD.md](./daemons/core/MODELD.md) |
 | `gridd` | Depth + SceneSeg + PP-LiteSeg + Dual YOLO + BEV — NPU 1 + 2 | 20 Hz | [GRIDD.md](./daemons/enhanced/GRIDD.md) |
 | `pathd` | Track + predict + collision avoidance | 20 Hz | [PATHD.md](./daemons/enhanced/PATHD.md) |
@@ -146,7 +146,6 @@ Quick reference:
 | `socketd` | SocketCAN can0/can1 ↔ cereal | always-on | [SOCKETD.md](./daemons/core/SOCKETD.md) |
 | `hardwared` | Thermal, power, fan | 2 Hz | [HARDWARED.md](./daemons/core/HARDWARED.md) |
 | `bluetoothd` | BLE GATT: ELM327 + telemetry | always-on | [BLUETOOTHD.md](./daemons/core/BLUETOOTHD.md) |
-| `tripd` | Trip statistics tracking | 1 Hz | [TRIPD.md](./daemons/core/TRIPD.md) |
 | `recordd` | DVR ring-buffer recording from stereo_right | always-on | [RECORDD.md](./daemons/enhanced/RECORDD.md) |
 | `pigeond` | GPS (ublox NEO-M8U) — UDR + high-rate HNR | always-on | [PIGEOND.md](./daemons/core/PIGEOND.md) |
 | `navd` | Mobile App Navigation bridge (HERE/Mapbox) | always-on | [NAVD.md](./daemons/core/NAVD.md) |

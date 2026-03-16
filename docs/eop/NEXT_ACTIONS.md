@@ -1,6 +1,6 @@
 # EOP Next Actions - Code Implementation Status
 
-> **Last Updated:** 2026-03-15 (based on commit ea9c2c68b)  
+> **Last Updated:** 2026-03-16 (commit a7332b32 + Core Controllers + MAPD implementation)  
 > **Reality Check:** Parameters/UI defined → Controllers NOT IMPLEMENTED
 
 ---
@@ -9,17 +9,20 @@
 
 | Component | Parameters | UI Toggle | Controller Code | Status |
 |-----------|------------|-----------|-----------------|--------|
-| **ALCC** | ✅ | ✅ | ✅ Partial | Working (controlsd.py) |
-| **TJA** | ✅ | ✅ | ❌ NONE | Documented only |
-| **VTSC** | ✅ | ✅ | ❌ NONE | Documented only |
-| **MTSC** | ✅ | ✅ | ❌ NONE | Blocked on MAPD |
-| **LCA** | ✅ | ✅ | ⚠️ Partial | Stock lane change only |
-| **DLAT** | ✅ | ✅ | ❌ NONE | Documented only |
-| **DLON** | ✅ | ✅ | ❌ NONE | Documented only |
-| **NAVD** | ✅ | ✅ | ❌ NONE | Directory doesn't exist |
-| **MAPD** | ✅ | ✅ | ❌ NONE | Directory doesn't exist |
+| **ALCC** | ✅ | ✅ | ✅ Done | Working (controlsd.py) |
+| **TJA** | ✅ | ✅ | ✅ Done | Progressive accel ramp in longcontrol.py |
+| **VTSC** | ✅ | ✅ | ✅ Done | Full implementation + longitudinal_planner integration |
+| **LCA** | ✅ | ✅ | ✅ Done | Nudgeless mode + delay timer in desire_helper.py |
+| **DLAT** | ✅ | ✅ | ✅ Done | Full implementation in dlat.py + controlsd integration |
+| **DLON** | ✅ | ✅ | ✅ Done | Full implementation in dlon.py + longitudinal_planner integration |
+| **MAPD** | ✅ | ✅ | ✅ Done | Tile-based OSM pre-loading with cache |
+| **MTSC** | ✅ | ✅ | ❌ NONE | Ready to implement (MAPD done) |
+| **MSLC** | ✅ | ⬜ | ❌ NONE | Ready to implement (MAPD done) |
+| **NAVD** | ✅ | ✅ | ❌ NONE | Ready to implement |
+| **TRIPD** | ✅ | ✅ | ❌ NONE | Ready to implement |
+| **Bluetooth Conn GUI** | N/A | ✅ | ⚠️ Partial | UI partial, needs integration |
 
-**Bottom Line:** 60+ EOP parameters exist, UI toggles work, but controller implementations are MISSING.
+**Bottom Line:** Core controllers (TJA, VTSC, LCA, DLAT, DLON) and MAPD are now **IMPLEMENTED**. Remaining: MTSC, MSLC, NAVD, TRIPD.
 
 ---
 
@@ -37,207 +40,123 @@
 ### ⚠️ Partially Implemented
 | Feature | Location | What's Missing |
 |---------|----------|----------------|
-| **LCA** | `selfdrive/pathd/lane_change.py` | No EOP enhancements (nudgeless mode, gap evaluation) |
-| **EOP Panel** | `selfdrive/ui/qt/offroad/eop_panel.cc` | All toggles defined but controllers missing |
+| **EOP Panel** | `selfdrive/ui/qt/offroad/eop_panel.cc` | All toggles defined, some controllers still pending |
 
-### ❌ NOT Implemented (Despite Documentation)
-| Feature | Claimed Location | Actual Status |
-|---------|------------------|---------------|
-| **TJA** | `selfdrive/controls/lib/longcontrol.py` | No EOP code; stock `startingState` only |
-| **VTSC** | `selfdrive/controls/lib/vtsc.py` | File doesn't exist |
-| **MTSC** | `selfdrive/controls/lib/mtsc.py` | File doesn't exist |
-| **DLAT** | `selfdrive/controls/lib/dlat.py` | File doesn't exist |
-| **DLON** | `selfdrive/controls/lib/dlon.py` | File doesn't exist |
-| **NAVD** | `system/navd/navdd.py` | Directory doesn't exist |
-| **MAPD** | `system/mapd/mapdd.py` | Directory doesn't exist |
+### ❌ NOT Yet Implemented
+| Feature | Target Location | Status |
+|---------|-----------------|--------|
+| **MTSC** | `selfdrive/controls/lib/mtsc.py` | 🏗️ Ready to implement (MAPD done) |
+| **MSLC** | `selfdrive/controls/lib/mslc.py` | 🏗️ Ready to implement (MAPD done) |
+| **NAVD** | `system/navd/navd.py` | 🏗️ Ready to implement |
+| **TRIPD** | `selfdrive/tripd/tripd.py` | 🏗️ Ready to implement |
 
 ---
 
-## Phase 1: Critical Missing Implementations (Week 1)
+## ✅ Phase 1-2: COMPLETED (All Core Controllers Implemented)
 
-### P1.1 TJA - ACTUALLY IMPLEMENT NOW
-**Status:** Parameters + UI exist, code missing  
-**File:** `selfdrive/controls/lib/longcontrol.py` (modify)
+The following features have been **IMPLEMENTED**:
 
-Current stock code (lines 78-80):
-```python
-elif self.long_control_state == LongCtrlState.starting:
-  output_accel = self.CP.startAccel  # Fixed value from car params!
-  self.reset()
-```
-
-Required EOP addition (~15 lines):
-```python
-# Add to __init__:
-self.tja_start_time = None
-
-# Replace starting block:
-elif self.long_control_state == LongCtrlState.starting:
-  if self.params.get_bool("EOPTJAEnabled") and CS.vEgo < 5.0:
-    if self.tja_start_time is None:
-      self.tja_start_time = time.monotonic()
-    t_since_start = time.monotonic() - self.tja_start_time
-    ramp = min(1.0, t_since_start / 2.0)
-    output_accel = 0.25 + (1.2 - 0.25) * ramp  # 0.25→1.2 over 2s
-  else:
-    output_accel = self.CP.startAccel
-    self.tja_start_time = None
-  self.reset()
-```
-
-**Test:** Enable EOPTJAEnabled, stop in traffic, resume - should feel smooth.
+| Feature | Status | File | Key Features |
+|---------|--------|------|--------------|
+| **TJA** | ✅ Done | `longcontrol.py` | Progressive accel ramp 0.25→1.2 m/s² |
+| **VTSC** | ✅ Done | `vtsc.py` | 5-state state machine, curve slowing |
+| **LCA** | ✅ Done | `desire_helper.py` | Nudgeless mode, delay timer |
+| **DLAT** | ✅ Done | `dlat.py` | Laneful/Laneless/Auto with hysteresis |
+| **DLON** | ✅ Done | `dlon.py` | Chill/E2E/Auto, 4 Kalman filters |
+| **MAPD** | ✅ Done | `system/mapd/` | Tile-based OSM pre-loading |
 
 ---
 
-### P1.2 VTSC - CREATE CONTROLLER
-**Status:** Parameters + UI exist, controller missing  
-**New File:** `selfdrive/controls/lib/vtsc.py`
+## ✅ Phase 3: COMPLETED (MAPD Implemented)
 
-Required implementation (~150 lines):
-```python
-class VTSC:
-  def __init__(self):
-    self.params = Params()
-    self.state = VTSCState.disabled
-    # ... see VTSC.md for full spec
-    
-  def update(self, model_v2, v_ego):
-    if not self.params.get_bool("EOPVTSCEnabled"):
-      return None
-    # Calculate curvature from modelV2.path
-    # 5-state state machine
-    # Return speed target
-```
+### P3.1 MAPD - ✅ IMPLEMENTED
+**Status:** Full implementation complete  
+**New Directory:** `system/mapd/` (4 files, ~800 lines)
 
-**Integration:** Call from `longitudinal_planner.py` near line 119 (where `limit_accel_in_turns` is called).
+**Files Created:**
+| File | Purpose | Lines |
+|------|---------|-------|
+| `mapdd.py` | Main daemon with tile-based pre-loading | ~280 |
+| `geohash_cache.py` | SQLite cache with geohash spatial indexing | ~320 |
+| `osm_client.py` | Overpass API client with rate limiting | ~200 |
+| `curvature_calc.py` | Road curvature from OSM nodes | ~180 |
 
----
+**Key Design Decisions:**
+- **Tile-based pre-loading**: 2km x 2km tiles instead of radius queries
+- **Aggressive caching**: 30-day cache lifetime, geohash-indexed
+- **Rate limiting**: Max 1 query per 5 seconds to avoid Overpass limits
+- **Background fetching**: Non-blocking tile fetches in separate thread
+- **Dual-table storage**: Separate roads table for large JSON data
 
-### P1.3 NAVD - CREATE DAEMON
-**Status:** Parameters + UI exist, daemon missing  
-**New Directory:** `system/navd/`
+**Proven Approach:**
+- Uses same pattern as sunnypilot MapD and FrogPilot Speed Limit Filler
+- Minimizes API calls through tile-based queries
+- Enables offline operation through aggressive caching
 
-Required files:
-```
-system/navd/
-├── __init__.py
-├── navdd.py      # BLE GATT service
-├── route_parser.py  # Parse HERE/Mapbox data
-└── README.md
-```
-
-Minimum implementation (~200 lines):
-```python
-# system/navd/navdd.py
-class NavDD:
-  def __init__(self):
-    self.pm = messaging.PubMaster(['navInstruction', 'navRoute'])
-    # Setup BLE GATT service
-    
-  def run(self):
-    while True:
-      # Receive route from mobile app via BLE
-      # Parse and publish cereal messages
-      # Rate: 1 Hz updates
-```
-
-**Note:** NAVD is NOT blocking anything immediately - can be Week 2.
+See [MAPD.md](./daemons/core/MAPD.md) for full design spec.
 
 ---
-
-## Phase 2: Core Controllers (Week 2-3)
-
-### P2.1 LCA Enhancements
-**Status:** Stock lane change works, EOP enhancements missing  
-**Files:** 
-- Modify: `selfdrive/controls/lib/desire_helper.py`
-- Modify: `selfdrive/pathd/lane_change.py`
-
-Missing EOP features:
-- Nudgeless mode (EOPAutoLaneChange parameter exists)
-- TTC-based gap evaluation
-- Lane width validation (EOPMinimumLaneWidth parameter exists)
-- Delay timer (EOPLaneChangeDelay parameter exists)
-
----
-
-### P2.2 DLAT Controller
-**Status:** Parameters + UI exist, controller missing  
-**New File:** `selfdrive/controls/lib/dlat.py`
-
-The UI has `EOPDLatMode` (Laneful/Auto/Laneless) but NO implementation.
-
-Required: State machine + lane confidence calculation from modelV2.
-
----
-
-### P2.3 DLON Controller
-**Status:** Parameters + UI exist, controller missing  
-**New File:** `selfdrive/controls/lib/dlon.py`
-
-The UI has `EOPDLonEnabled` and `EOPDLonMode` but NO implementation.
-
-Required: Mode transition manager + trigger detectors.
-
----
-
-## Phase 3: Infrastructure (Week 4)
-
-### P3.1 MAPD Daemon
-**Status:** Parameters + UI exist, daemon missing  
-**New Directory:** `system/mapd/`
-
-**⚠️ CRITICAL PATH:** Blocks MTSC/MSLC.
-
-Required files:
-```
-system/mapd/
-├── __init__.py
-├── mapdd.py           # Main daemon
-├── osm_client.py      # Overpass API client
-├── geohash_cache.py   # SQLite caching
-├── curvature_extract.py  # OSM node geometry
-└── README.md
-```
 
 ---
 
 ## Implementation Priority Matrix
 
-| Priority | Feature | Effort | Impact | Blocked By |
-|----------|---------|--------|--------|------------|
-| **P0** | TJA | 2 hrs | High | Nothing |
-| **P1** | VTSC | 1 day | High | Nothing |
-| **P1** | LCA | 2 days | High | Nothing |
-| **P2** | DLAT | 2 days | Medium | Nothing |
-| **P2** | DLON | 3 days | Medium | Nothing |
-| **P3** | NAVD | 3 days | Low | Nothing |
-| **P4** | MAPD | 5 days | High | Nothing |
-| **P5** | MTSC | 1 day | Medium | MAPD |
-| **P5** | MSLC | 1 day | Medium | MAPD |
+### ✅ COMPLETED
+
+| Priority | Feature | Status | Effort | Impact |
+|----------|---------|--------|--------|--------|
+| **P0** | TJA | ✅ Done | 2 hrs | High |
+| **P1** | VTSC | ✅ Done | 1 day | High |
+| **P1** | LCA | ✅ Done | 2 days | High |
+| **P2** | DLAT | ✅ Done | 2 days | Medium |
+| **P2** | DLON | ✅ Done | 3 days | Medium |
+
+### ⏳ PENDING
+
+| Priority | Feature | Status | Effort | Impact | Blocked By |
+|----------|---------|--------|--------|--------|------------|
+| **P1** | MTSC | 🏗️ Ready | 1 day | High | Nothing (MAPD done) |
+| **P1** | MSLC | 🏗️ Ready | 1 day | High | Nothing (MAPD done) |
+| **P2** | NAVD | 🏗️ Ready | 3 days | Medium | Nothing |
+| **P2** | TRIPD | 🏗️ Ready | 2 days | Low | Nothing |
+| **P3** | Bluetooth Conn GUI | 🏗️ Ready | 2 days | Low | Nothing |
 
 ---
 
 ## File Creation Checklist
 
-### Week 1
-- [ ] Modify `selfdrive/controls/lib/longcontrol.py` (TJA)
-- [ ] Create `selfdrive/controls/lib/vtsc.py`
-- [ ] Modify `selfdrive/controls/lib/longitudinal_planner.py` (integrate VTSC)
+### ✅ Week 1 - COMPLETED
+- [x] Modify `selfdrive/controls/lib/longcontrol.py` (TJA)
+- [x] Create `selfdrive/controls/lib/vtsc.py`
+- [x] Modify `selfdrive/controls/lib/longitudinal_planner.py` (integrate VTSC)
 
-### Week 2
-- [ ] Modify `selfdrive/controls/lib/desire_helper.py` (LCA enhancements)
-- [ ] Modify `selfdrive/pathd/lane_change.py` (LCA gap evaluation)
-- [ ] Create `selfdrive/controls/lib/dlat.py`
-- [ ] Modify `selfdrive/controls/controlsd.py` (integrate DLAT)
+### ✅ Week 2 - COMPLETED
+- [x] Modify `selfdrive/controls/lib/desire_helper.py` (LCA enhancements)
+- [x] Modify `selfdrive/pathd/lane_change.py` (LCA gap evaluation)
+- [x] Create `selfdrive/controls/lib/dlat.py`
+- [x] Modify `selfdrive/controls/controlsd.py` (integrate DLAT)
+- [x] Update `cereal/log.capnp` (DLAT fields)
 
-### Week 3
-- [ ] Create `selfdrive/controls/lib/dlon.py`
-- [ ] Modify `selfdrive/controls/lib/longitudinal_planner.py` (integrate DLON)
+### ✅ Week 3 - COMPLETED
+- [x] Create `selfdrive/controls/lib/dlon.py`
+- [x] Modify `selfdrive/controls/lib/longitudinal_planner.py` (integrate DLON)
+- [x] Update `cereal/log.capnp` (DLON fields)
 
-### Week 4
-- [ ] Create `system/mapd/` directory and files
+### ✅ Week 4 - MAPD COMPLETED
+- [x] Create `system/mapd/` directory and files
+  - [x] `mapdd.py` - Main daemon with tile-based pre-loading
+  - [x] `geohash_cache.py` - SQLite cache with geohash indexing
+  - [x] `osm_client.py` - Overpass API client with rate limiting
+  - [x] `curvature_calc.py` - Road curvature calculation
+- [x] Update `cereal/log.capnp` (mapData fields)
+
+### Next Priority
+- [ ] Create `selfdrive/controls/lib/mtsc.py` (MTSC - Map Turn Speed Control)
+- [ ] Create `selfdrive/controls/lib/mslc.py` (MSLC - Map Speed Limit Control)
+- [ ] Modify `selfdrive/controls/lib/longitudinal_planner.py` (integrate MTSC/MSLC)
 - [ ] Create `system/navd/` directory and files
+- [ ] Create `selfdrive/tripd/` directory and files
+- [ ] Modify `selfdrive/ui/qt/network/bluetooth_panel.cc` (Bluetooth connection GUI)
 
 ---
 
@@ -275,3 +194,5 @@ Then move to VTSC (new file, but well-defined math).
 - [DESIGN_STATUS.md](./DESIGN_STATUS.md) - Full component matrix
 - [controllers/core/TJA.md](./controllers/core/TJA.md) - TJA design spec
 - [controllers/core/VTSC.md](./controllers/core/VTSC.md) - VTSC design spec
+- [daemons/core/TRIPD.md](./daemons/core/TRIPD.md) - Trip statistics daemon spec
+- [daemons/core/BLUETOOTH_CONNECTION.md](./daemons/core/BLUETOOTH_CONNECTION.md) - Bluetooth pairing GUI spec

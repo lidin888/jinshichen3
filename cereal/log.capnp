@@ -1336,6 +1336,12 @@ struct ControlsState @0x97ff69c53601abf1 {
   tjaActive @65 :Bool;
   tjaResumeRequired @66 :Bool;
   tjaHoldTime @67 :Float32;
+  
+  # EOP: DLAT (Dynamic Lateral Profile)
+  dlatMode @69 :Text;
+  dlatState @70 :Text;
+  dlatLaneConfidence @71 :Float32;
+  dlatUseLaneless @72 :Bool;
 
   lateralControlState :union {
     pidState @53 :LateralPIDState;
@@ -1735,6 +1741,10 @@ struct LongitudinalPlan @0xe00b5b3eba12876c {
 
 
   solverExecutionTime @35 :Float32;
+  
+  # EOP: Dynamic Longitudinal Profile (DLON)
+  dlonMode @40 :Text;
+  dlonE2EEnabled @41 :Bool;
 
   enum LongitudinalPlanSource {
     cruise @0;
