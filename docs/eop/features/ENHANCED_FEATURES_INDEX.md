@@ -209,15 +209,16 @@ GRIDD Output
 
 **Full Name:** Automatic Emergency Braking  
 **Purpose:** Stereo-based forward collision avoidance  
-**Range:** 0-100m (critical limitation)  
+**Range:** 0-80m (RK3588), 0-160m (RK3576)  
 
 **⚠️ CRITICAL LIMITATION:**
 
-| Speed | Stopping Distance (dry) | AEB Range | Effective? |
-|-------|------------------------|-----------|------------|
-| 30 km/h | 12m | 50m | ✅ Yes |
-| 60 km/h | 36m | 50m | ⚠️ Marginal |
-| 100 km/h | 85m | 50m | ❌ No |
+| Speed | Stopping Distance (dry) | AEB Range (RK3588) | Effective? |
+|-------|------------------------|-------------------|------------|
+| 30 km/h | 12m | 80m | ✅ Yes |
+| 60 km/h | 36m | 80m | ✅ Yes |
+| 100 km/h | 85m | 80m | ⚠️ Marginal |
+| 120 km/h | 120m | 160m (RK3576) | ✅ Yes (RK3576 only) |
 
 **Design Constraints:**
 - **Urban-focused:** Designed for city/stop-and-go

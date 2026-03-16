@@ -612,8 +612,6 @@ class RK3576Hardware(HardwareBase):
         break
     return success
 
-  def get_can_bitrate(self) -> int:
-
   # ============================================================================
   # Stereo Configuration (RK3576 Premium)
   # ============================================================================
@@ -647,5 +645,3 @@ class RK3576Hardware(HardwareBase):
       Focal length in millimeters (3.6mm for RK3576 stereo)
     """
     return 3.6
-
-  def get_can_bitrate(self) -> int:

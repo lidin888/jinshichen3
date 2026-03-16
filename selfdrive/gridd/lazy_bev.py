@@ -25,7 +25,7 @@ from openpilot.system.hardware import HARDWARE
 
 # Grid parameters
 SAFE_WIDTH_M = 2.2      # corridor half-width each side
-RANGE_M = HARDWARE.get_max_reliable_depth_m()  # Platform-specific: 80m RK3588, 200m RK3576
+RANGE_M = HARDWARE.get_max_reliable_depth_m()  # Platform-specific: 80m RK3588, 160m RK3576
 RESOLUTION_M = 0.5      # meters per grid cell
 DECAY_TIME_S = 2.0      # cell half-life (seconds)
 

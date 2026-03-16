@@ -38,7 +38,7 @@ LATERAL_TRIGGER_WIDTH_M = 2.5
 # Below MIN: emergency braking territory, not lateral offset.
 # Above MAX: too far to matter.
 MIN_DISTANCE_M = 8.0
-MAX_DISTANCE_M = HARDWARE.get_max_reliable_depth_m()  # 80m RK3588, 200m RK3576
+MAX_DISTANCE_M = HARDWARE.get_max_reliable_depth_m()  # 80m RK3588, 160m RK3576
 
 # Trajectory taper: offset fades linearly from full at TAPER_START_M
 # to zero at TAPER_END_M.  Points beyond TAPER_END_M get zero offset.

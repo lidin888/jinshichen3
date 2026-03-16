@@ -448,7 +448,7 @@ def compute_speed_reduction(tracked_objects, predicted_objects, ego_velocity, gr
   closing_speed = most_critical['closing_speed']
 
   # Distance-based scaling (more aggressive at close range)
-  # Scale thresholds by platform max depth (80m RK3588, 200m RK3576)
+  # Scale thresholds by platform max depth (80m RK3588, 160m RK3576)
   max_depth = HARDWARE.get_max_reliable_depth_m()
   if distance > max_depth:
     scale = 0.0  # Too far
@@ -550,7 +550,7 @@ def compute_speed_reduction_with_nav(tracked_objects, predicted_objects, ego_vel
       maneuver = (instr.maneuverType or "").lower()
       modifier = (instr.maneuverModifier or "").lower()
       turning = any(key in maneuver for key in ("turn", "uturn")) or modifier in {"left", "right", "sharp left", "sharp right", "u-turn"}
-      # Platform-specific max reliable distance (80m RK3588, 200m RK3576)
+      # Platform-specific max reliable distance (80m RK3588, 160m RK3576)
       max_reliable_distance = HARDWARE.get_max_reliable_depth_m()
       if turning and distance < max_reliable_distance:
         if distance < 20.0:
@@ -600,7 +600,7 @@ class PathD:
 
     # stereoGround fields for emergency braking and lateral adjustment
     self._bike_hazard = False
-    self._drivable_limit_m = HARDWARE.get_max_reliable_depth_m()  # 80m RK3588, 200m RK3576
+    self._drivable_limit_m = HARDWARE.get_max_reliable_depth_m()  # 80m RK3588, 160m RK3576
     self._occupancy_detected = False
     self._stereo_ground_last_time = 0.0
     # Multi-source corridor boundaries (fused from segmentation + vision model)
