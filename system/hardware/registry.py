@@ -23,7 +23,7 @@ from openpilot.system.hardware.base import HardwareBase
 class PlatformRegistry:
   """Registry for hardware platforms.
 
-  Only supports RK3588 and RK3588S2 platforms.
+  Supports RK3588 (base tier) and RK3576 (premium tier) platforms.
   """
 
   _platforms: dict[str, type[HardwareBase]] = {}
@@ -81,7 +81,7 @@ class PlatformRegistry:
   def create(cls, name: str | None = None, *args, **kwargs) -> HardwareBase:
     """Create hardware instance for platform.
 
-    Only rk3588 is supported.
+    Supports rk3588 (base tier) and rk3576 (premium tier).
     """
     if name is None:
       name = cls.detect()
@@ -89,7 +89,7 @@ class PlatformRegistry:
         if cls._is_mock_needed():
           return cls.create('mock', *args, **kwargs)
         # No fallback to PC allowed anymore
-        raise RuntimeError("Hardware detection failed. Only RK3588 platforms are supported.")
+        raise RuntimeError("Hardware detection failed. Only RK3588/RK3576 platforms are supported.")
 
     # Resolve alias
     if name in cls._aliases:
@@ -109,18 +109,25 @@ class PlatformRegistry:
 
 
 def _auto_register() -> None:
-  """Auto-register RK3588 platforms only."""
+  """Auto-register RK3588 and RK3576 platforms."""
+  # Register RK3588 (base tier)
   try:
-    from openpilot.common.hardware.rk3588.hardware import RK3588Hardware
-    # We support rk3588 and its variants rk3588s/rk3588s2
+    from openpilot.system.hardware.rk3588.hardware import RK3588Hardware
     PlatformRegistry.register('rk3588', RK3588Hardware, ['rk3588s', 'rk3588s2', 'lubancat5'])
+  except ImportError:
+    pass
 
-    # Register mock for CI/Tests
-    try:
-      from openpilot.common.hardware.rk3588.mock import MockRK3588Hardware
-      PlatformRegistry.register('mock', MockRK3588Hardware)
-    except ImportError:
-      pass
+  # Register RK3576 (premium tier) - 5 cameras + telephoto
+  try:
+    from openpilot.system.hardware.rk3576.hardware import RK3576Hardware
+    PlatformRegistry.register('rk3576', RK3576Hardware, ['rk3576-premium', 'pro-rk3576x'])
+  except ImportError:
+    pass
+
+  # Register mock for CI/Tests
+  try:
+    from openpilot.common.hardware.rk3588.mock import MockRK3588Hardware
+    PlatformRegistry.register('mock', MockRK3588Hardware)
   except ImportError:
     pass
 
