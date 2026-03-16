@@ -1,7 +1,7 @@
 # EOP Next Actions - Code Implementation Status
 
-> **Last Updated:** 2026-03-16 (commit daa17bc3a + documentation cleanup)  
-> **Status:** NAVD & TRIPD IMPLEMENTED, RK3576 hardware complete, All docs committed
+> **Last Updated:** 2026-03-16 (commit b114c1a13 + stereo baseline integration complete)  
+> **Status:** ALL PENDING ACTIONS COMPLETE - NAVD/TRIPD registered, gridd/pathd updated
 
 ---
 
@@ -78,12 +78,12 @@ def get_max_reliable_depth_m(self) -> float:
     return 100.0
 ```
 
-### ⏳ Pending Integration
+### ✅ Integration Complete
 | Feature | Target Location | Status |
 |---------|-----------------|--------|
-| **NAVD/TRIPD Process Registration** | `system/manager/process_config.py` | Ready to implement |
-| **gridd baseline adaptation** | `selfdrive/gridd/depth_processor.py` | Ready to implement |
-| **pathd safety margin** | `selfdrive/pathd/collision_avoidance.py` | Ready to implement |
+| **NAVD/TRIPD Process Registration** | `system/manager/process_config.py` | ✅ Done |
+| **gridd baseline adaptation** | `selfdrive/gridd/gridd.py` | ✅ Done |
+| **pathd safety margin** | `selfdrive/pathd/pathd.py` | ✅ Done |
 
 ---
 
@@ -235,10 +235,10 @@ else:  # RK3588
 - [x] `docs/eop/hardware/RK3576_RKNPU2_NOTES.md` ✅ NEW
 - [x] `docs/eop/hardware/STEREO_BASELINE_DIFFERENCES.md` ✅ NEW
 
-### ⏳ NEXT PRIORITY
-- [ ] Update `system/manager/process_config.py` (add NAVD, TRIPD)
-- [ ] Update `selfdrive/gridd/depth_processor.py` (use hardware baseline)
-- [ ] Update `selfdrive/pathd/collision_avoidance.py` (adapt safety margin)
+### ✅ ALL COMPLETE
+- [x] Update `system/manager/process_config.py` (add NAVD, TRIPD)
+- [x] Update `selfdrive/gridd/gridd.py` (use hardware baseline)
+- [x] Update `selfdrive/pathd/pathd.py` (adapt distance by baseline)
 
 ---
 
