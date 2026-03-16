@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 from __future__ import annotations
 
+from openpilot.system.hardware import HARDWARE
+
 """
 Path Trajectory Adjustment Daemon (pathd)
 Emergency collision avoidance using multi-camera fusion data.
@@ -546,7 +548,9 @@ def compute_speed_reduction_with_nav(tracked_objects, predicted_objects, ego_vel
       maneuver = (instr.maneuverType or "").lower()
       modifier = (instr.maneuverModifier or "").lower()
       turning = any(key in maneuver for key in ("turn", "uturn")) or modifier in {"left", "right", "sharp left", "sharp right", "u-turn"}
-      if turning and distance < 60.0:
+      # Platform-specific max reliable distance (80m RK3588, 200m RK3576)
+      max_reliable_distance = HARDWARE.get_max_reliable_depth_m()
+      if turning and distance < max_reliable_distance:
         if distance < 20.0:
           nav_reduction = min(nav_reduction, -0.6)
         else:

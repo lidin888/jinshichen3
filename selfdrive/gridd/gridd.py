@@ -21,6 +21,7 @@ import cv2
 import cereal.messaging as messaging
 from msgq.visionipc import VisionStreamType
 from openpilot.common.realtime import Ratekeeper
+from openpilot.system.hardware import HARDWARE
 
 # EOP stereo stream IDs (extend upstream enum; match v4l2d publisher)
 _STREAM_STEREO_LEFT  = 4
@@ -50,10 +51,10 @@ def _load_rectification_maps(width: int, height: int):
         except Exception as e:
             logger.warning("gridd: calibration load failed (%s), using assumed values", e)
 
-    # Assumed values for GC4653 sensor, 60mm baseline
+    # Platform-specific stereo baseline (60mm for RK3588, 160mm for RK3576)
     f_px = 700.0
     cx, cy = width / 2.0, height / 2.0
-    baseline_m = 0.06
+    baseline_m = HARDWARE.get_stereo_baseline_mm() / 1000.0  # Convert mm to meters
     Q = np.float64([
         [1, 0, 0, -cx],
         [0, 1, 0, -cy],

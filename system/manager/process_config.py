@@ -53,6 +53,7 @@ procs = [
   PythonProcess("socketd", "system.socketd.socketd", always_run),
   PythonProcess("pigeond", "system.ubloxd.pigeond", always_run),
   PythonProcess("bluetoothd", "system.bluetoothd.bluetoothd", always_run),
+  PythonProcess("navd", "system.navd.navd", always_run),
 
   # UI and Sound
   NativeProcess("ui", "selfdrive/ui", ["./ui"], always_run, watchdog_max_dt=5),
@@ -64,6 +65,7 @@ procs = [
   PythonProcess("gridd", "selfdrive.gridd.gridd", only_onroad),
   PythonProcess("pathd", "selfdrive.pathd.pathd", only_onroad),
   PythonProcess("recordd", "selfdrive.recordd.recordd", always_run),
+  PythonProcess("tripd", "selfdrive.tripd.tripd", only_onroad),
 
   # Control Loop
   PythonProcess("controlsd", "selfdrive.controls.controlsd", and_(not_joystick, iscar)),
