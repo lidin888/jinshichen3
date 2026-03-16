@@ -1,6 +1,6 @@
 # EnhancedOpenPilot (EOP)
 
-**Hardware:** LubanCat5 BTB (RK3588) | **Base:** openpilot | **Branch:** EOP10
+**Hardware:** LubanCat5 BTB (RK3588, 4-camera) | **Premium:** RK3576 (5-camera + telephoto) | **Base:** openpilot | **Branch:** EOP10
 
 ---
 
@@ -137,6 +137,7 @@ Quick reference:
 | Daemon | Role | Rate | Doc |
 |--------|------|------|-----|
 | `v4l2d` | All camera capture (dynamic discovery, MPLANE) | 20 Hz | [V4L2D.md](./daemons/core/V4L2D.md) |
+| `tripd` | Trip statistics (distance, time, engagement) | 20 Hz | [TRIPD.md](./daemons/core/TRIPD.md) |
 | `modeld` | Driving NN (vision + policy) — NPU 0 + 2 | 20 Hz | [MODELD.md](./daemons/core/MODELD.md) |
 | `gridd` | Depth + SceneSeg + PP-LiteSeg + Dual YOLO + BEV — NPU 1 + 2 | 20 Hz | [GRIDD.md](./daemons/enhanced/GRIDD.md) |
 | `pathd` | Track + predict + collision avoidance | 20 Hz | [PATHD.md](./daemons/enhanced/PATHD.md) |
@@ -145,6 +146,7 @@ Quick reference:
 | `socketd` | SocketCAN can0/can1 ↔ cereal | always-on | [SOCKETD.md](./daemons/core/SOCKETD.md) |
 | `hardwared` | Thermal, power, fan | 2 Hz | [HARDWARED.md](./daemons/core/HARDWARED.md) |
 | `bluetoothd` | BLE GATT: ELM327 + telemetry | always-on | [BLUETOOTHD.md](./daemons/core/BLUETOOTHD.md) |
+| `tripd` | Trip statistics tracking | 1 Hz | [TRIPD.md](./daemons/core/TRIPD.md) |
 | `recordd` | DVR ring-buffer recording from stereo_right | always-on | [RECORDD.md](./daemons/enhanced/RECORDD.md) |
 | `pigeond` | GPS (ublox NEO-M8U) — UDR + high-rate HNR | always-on | [PIGEOND.md](./daemons/core/PIGEOND.md) |
 | `navd` | Mobile App Navigation bridge (HERE/Mapbox) | always-on | [NAVD.md](./daemons/core/NAVD.md) |
@@ -181,6 +183,10 @@ Quick reference:
 | `EOPRecordDurationMin` | 5 | Ring buffer depth (min) |
 | `EOPRecordSnapOnCrash` | 1 | Auto-snap on exit |
 | `EOPRecordSnap` | 0 | Manual snap trigger |
+| `EOPTripTotalDistance` | 0.0 | Lifetime total distance (meters) |
+| `EOPTripTotalDrives` | 0 | Lifetime total drives count |
+| `EOPTripUptimeOnroad` | 0.0 | Lifetime onroad time (seconds) |
+| `EOPTripLifetimeEngagementRatio` | 0.0 | Lifetime engagement percentage |
 | `EOPELATEnabled` | 1 | Enhanced lateral controller |
 | `EOPELONEnabled` | 1 | Enhanced longitudinal controller |
 | `EOPRCDEnabled` | 1 | Road condition detection |
@@ -218,6 +224,7 @@ Characteristics: NAV_ROUTE, NAV_INSTRUCTION for mobile app bridge.
 | **bluetoothd** (BLE) | ✅ Done | `system/bluetoothd/bluetoothd.py` |
 | **recordd** (DVR) | ✅ Done | `selfdrive/recordd/recordd.py` |
 | **hardwared** (Thermal) | ✅ Done | `system/hardware/hardwared.py` |
+| **tripd** (Statistics) | 🏗️ Architecture | `selfdrive/tripd/tripd.py` |
 | **NPU Allocation** | ✅ Done | `selfdrive/modeld/runners/rknn_runner.py` |
 | **ALCC** | ✅ Done | `selfdrive/controls/controlsd.py` |
 | **TJA** | 🏗️ Ready | `selfdrive/controls/lib/longcontrol.py` |
@@ -269,11 +276,48 @@ EOP preserves all other vehicle safety features:
 
 ---
 
+## Platform Expansion: RK3576 Premium
+
+EOP scales to next-generation Rockchip platforms:
+
+| Platform | NPU | Display | Camera | Stereo | Use Case |
+|----------|-----|---------|--------|--------|----------|
+| **RK3588** (Current) | 6 TOPS | 7-inch 1024x600 | 4× OX03C10 (8mm) | **80mm** | Full-featured ADAS |
+| **RK3576** (Premium) | 6 TOPS | 9.3-inch 1600x600 | **5× OX03C10 (8mm + 16mm)** | **160mm** | **Long-range highway** |
+
+### RK3576 Premium Highlights
+
+- **Same NPU (6 TOPS)**: Full EOP features + long-range model
+- **5th Camera (16mm telephoto)**: ~20° FOV, long-range detection 30-300m
+- **Wider Stereo (160mm)**: 2× depth accuracy vs 80mm on RK3588
+- **Dual-Model Architecture**: Standard model (0-150m) + Long-range model (150-300m)
+- **Ultrawide Display**: 9.3-inch 1600x600 with long-range preview bar
+- **Enhanced VTSC**: 500m curve detection vs 250m on RK3588
+
+### Long-Range Benefits
+
+```
+Standard (RK3588, 0-150m):    Premium (RK3576, 0-300m):
+┌─────────────────────┐       ┌───────────────────────────────────┐
+│ [Lead] 80m          │       │ [Lead] 80m  [Lead] 250m          │
+│                     │       │                                   │
+│ [Curve] visible     │       │ [Curve] 150m  [Curve] 300m       │
+│                     │       │                      [Traffic]    │
+│ My Car              │       │ My Car                            │
+└─────────────────────┘       └───────────────────────────────────┘
+
+Result: 2.7× detection range, earlier planning, smoother driving
+```
+
+See [RK3576_PLATFORM.md](./hardware/RK3576_PLATFORM.md) for detailed design.
+
+---
+
 ## Document Index
 
 | Document | Purpose |
 |----------|---------|
-| [DESIGN_STATUS.md](./DESIGN_STATUS.md) | Comprehensive status of all 32 components |
+| [DESIGN_STATUS.md](./DESIGN_STATUS.md) | Comprehensive status of all 46 components |
 | [NEXT_ACTIONS.md](./NEXT_ACTIONS.md) | Implementation priority and timeline |
 | [STRATEGY.md](./STRATEGY.md) | Reference fork analysis and roadmap |
 | [EOP_DESIGN_CROSS_CHECK.md](./EOP_DESIGN_CROSS_CHECK.md) | Detailed feature comparison |

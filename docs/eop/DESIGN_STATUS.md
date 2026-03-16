@@ -9,12 +9,14 @@
 
 | Category | Total | ✅ Implemented | ⚠️ Partial | 🏗️ Design Ready | ⏸️ Blocked |
 |----------|-------|----------------|------------|------------------|------------|
-| **Core Daemons** | 14 | 10 | 0 | 4 | 0 |
+| **Core Daemons** | 16 | 10 | 0 | 6 | 0 |
 | **Enhanced Daemons** | 4 | 2 | 0 | 2 | 0 |
 | **Core Controllers** | 10 | 1 | 1 | 6 | 2 |
 | **Enhanced Controllers** | 4 | 0 | 0 | 0 | 4 |
 | **UI** | 1 | 1 | 0 | 0 | 0 |
-| **Total** | 33 | 14 | 1 | 12 | 6 |
+| **Hardware** | 7 | 2 | 0 | 5 | 0 |
+| **Removals** | 6 | 3 | 0 | 3 | 0 |
+| **Total** | 46 | 19 | 1 | 20 | 6 |
 
 **⚠️ Reality Check:** Parameters + UI exist for all features, but controller code is MISSING for most.
 
@@ -39,6 +41,31 @@
 | **bluetoothd** | ✅ Implemented | `system/bluetoothd/bluetoothd.py` | BLE GATT active |
 | **hardwared** | ✅ Implemented | `system/hardwared/hardwared.py` | Thermal management working |
 | **sensord** | ✅ Implemented | `system/sensord/sensord.py` | LSM6DS3 + temp sensors |
+| **tripd** | 🏗️ Design Ready | `selfdrive/tripd/tripd.py` | Architecture complete, UI exists |
+| **Bluetooth Connection GUI** | 🏗️ Design Ready | `selfdrive/ui/qt/network/bluetooth_panel.cc` | WiFi-style pairing UI |
+
+### Hardware (7)
+
+| Component | Status | File | Note |
+|-----------|--------|------|------|
+| **RK3588_PINS** | ✅ Implemented | `docs/eop/hardware/RK3588_PINS.md` | Interface mapping |
+| **DSI_DISPLAY** | 🏗️ Design Ready | `docs/eop/hardware/DSI_DISPLAY.md` | 7-inch MIPI LCD support |
+| **UI_SCALING_7INCH** | 🏗️ Design Ready | `docs/eop/hardware/UI_SCALING_7INCH.md` | UI scaling for low PPI |
+| **DUAL_DISPLAY** | 🏗️ Design Ready | `docs/eop/hardware/DUAL_DISPLAY.md` | DSI + HDMI debug terminal |
+| **RESOURCE_ANALYSIS** | ✅ Implemented | `docs/eop/hardware/RESOURCE_ANALYSIS.md` | NPU/CPU allocation |
+| **RK3588 HAL** | ✅ Implemented | `common/hardware/rk3588/` | Hardware abstraction layer |
+| **RK3576_PLATFORM** | 🏗️ Design Ready | `docs/eop/hardware/RK3576_PLATFORM.md` | Premium 5-camera + telephoto platform |
+
+### Removals (6)
+
+| Removal | Status | Doc | Note |
+|---------|--------|-----|------|
+| **PANDAD** | ✅ Done | [PANDAD.md](./removals/PANDAD.md) | SocketCAN replacement |
+| **CAMERAD** | ✅ Done | [CAMERAD.md](./removals/CAMERAD.md) | V4L2D replacement |
+| **DMONITORING** | ✅ Done | [DMONITORING.md](./removals/DMONITORING.md) | Hardware constraints |
+| **Prime** | ✅ Design Ready | [PRIME_REMOVAL.md](./removals/PRIME_REMOVAL.md) | Cloud independence |
+| **Firehose** | ✅ Design Ready | [FIREHOSE_REMOVAL.md](./removals/FIREHOSE_REMOVAL.md) | Data upload independence |
+| **Comma Server** | ✅ Design Ready | [COMMA_SERVER_REMOVAL.md](./removals/COMMA_SERVER_REMOVAL.md) | Complete cloud removal |
 | **loggerd** | ✅ Implemented | `system/loggerd/loggerd.py` | RKMPP encoding working |
 | **manager** | ✅ Implemented | `system/manager/manager.py` | Process lifecycle working |
 | **locationd** | ✅ Implemented | `selfdrive/locationd/locationd.py` | EKF fusion working |
@@ -229,6 +256,15 @@ Based on actual implementation status:
 | [NAVD.md](./daemons/core/NAVD.md) | ✅ Complete | ⏳ Architecture only |
 | [MAPD.md](./daemons/core/MAPD.md) | ✅ Complete | ⏳ Architecture only |
 | [UI.md](./ui/UI.md) | ✅ Complete | ⏳ Architecture only |
+| [TRIPD.md](./daemons/core/TRIPD.md) | ✅ Complete | 🏗️ Design ready, UI exists |
+| [PRIME_REMOVAL.md](./removals/PRIME_REMOVAL.md) | ✅ Complete | ⏳ Architecture ready |
+| [FIREHOSE_REMOVAL.md](./removals/FIREHOSE_REMOVAL.md) | ✅ Complete | ⏳ Architecture ready |
+| [COMMA_SERVER_REMOVAL.md](./removals/COMMA_SERVER_REMOVAL.md) | ✅ Complete | 🏗️ Comprehensive removal design |
+| [DSI_DISPLAY.md](./hardware/DSI_DISPLAY.md) | ✅ Complete | ⏳ Architecture ready |
+| [RK3576_PLATFORM.md](./hardware/RK3576_PLATFORM.md) | ✅ Complete | 📋 Future platform design |
+| [UI_SCALING_7INCH.md](./hardware/UI_SCALING_7INCH.md) | ✅ Complete | ⏳ Architecture ready |
+| [DUAL_DISPLAY.md](./hardware/DUAL_DISPLAY.md) | ✅ Complete | ⏳ Architecture ready |
+| [BLUETOOTH_CONNECTION.md](./daemons/core/BLUETOOTH_CONNECTION.md) | ✅ Complete | ⏳ Architecture ready |
 
 ---
 
@@ -254,6 +290,11 @@ Based on actual implementation status:
 | **MAPD** | EOPMapdEnabled | ✅ | ❌ NONE | Directory doesn't exist |
 | **ELAT/ELON/RCD/AEB** | Various | ✅ | ❌ NONE | Stereo features pending |
 | **EOP Panel** | All above | ✅ | ✅ `eop_panel.cc` | **VERIFIED** |
+| **TripD** | EOPTrip* | ✅ | ⚠️ Partial | UI done, daemon architecture ready |
+| **Bluetooth Conn GUI** | N/A | ✅ | ⚠️ Partial | UI partial, needs integration |
+| **Dual Display** | EOPDisplay* | ✅ | ⚠️ Partial | Design ready, needs DisplayD |
+| **Prime Removal** | N/A | N/A | ⏳ Design | Architecture ready |
+| **Firehose Removal** | EOPCloud* | ⏳ Design | ⏳ Design | Architecture ready |
 
 ### Critical Path
 
