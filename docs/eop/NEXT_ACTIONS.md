@@ -72,7 +72,7 @@ def get_max_reliable_depth_m(self) -> float:
 
 # RK3576 - system/hardware/rk3576/hardware.py
 def get_stereo_baseline_mm(self) -> float:
-    return 160.0  # 160mm baseline, 100m max depth
+    return 160.0  # 160mm baseline, 160m max depth (2×)
 
 def get_max_reliable_depth_m(self) -> float:
     return 100.0
@@ -159,7 +159,7 @@ max_depth = 50.0  # meters
 
 # New (platform-aware)
 from openpilot.system.hardware import HARDWARE
-max_depth = HARDWARE.get_max_reliable_depth_m()  # 80m for RK3588, 100m for RK3576
+max_depth = HARDWARE.get_max_reliable_depth_m()  # 80m RK3588, 160m RK3576
 baseline = HARDWARE.get_stereo_baseline_mm()  # 80mm or 160mm
 ```
 
@@ -258,7 +258,7 @@ All EOP components now follow the naming convention:
 | Aspect | RK3588 | RK3576 | Code Impact |
 |--------|--------|--------|-------------|
 | **Stereo Baseline** | 80mm | 160mm | Use `get_stereo_baseline_mm()` |
-| **Max Depth** | 50m | 100m | Use `get_max_reliable_depth_m()` |
+| **Max Depth** | 80m | 160m | Use `get_max_reliable_depth_m()` |
 | **Stereo Sensor** | GC4653 | GC4653 | Same driver |
 | **Wide Camera** | 8mm | 1.7mm | Different FOV |
 | **Telephoto** | ❌ | 16mm | New camera handling |

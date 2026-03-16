@@ -95,8 +95,8 @@ class RK3576Config:
     # Stereo Configuration
     # RK3576: 160mm baseline (premium)
     # RK3588: 80mm baseline (standard)
-    STEREO_BASELINE_MM = 160  # 2x wider than RK3588 for better depth accuracy
-    STEREO_MAX_DEPTH_M = 150
+    STEREO_BASELINE_MM = 160  # 2x RK3588 (80mm) for 2x depth range (160m vs 80m)
+    STEREO_MAX_DEPTH_M = 160  # 2x RK3588's 80m (proportional to 160mm baseline)
     STEREO_MIN_DEPTH_M = 0.5
     
     # Display Configuration

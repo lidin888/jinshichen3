@@ -526,7 +526,7 @@ class RK3576Hardware(HardwareBase):
           'device_path': cam['device'],
           'sensor': cam.get('sensor', 'OX03C10'),
           'mipi_lanes': cam.get('mipi_lanes', 4),
-          'baseline_mm': cam.get('baseline_mm', 160.0),  # 160mm
+          'baseline_mm': cam.get('baseline_mm', 160.0),  # 160mm (2x RK3588)
           'lens_focal_mm': cam.get('lens_focal_mm', 8.0),
           'sync_mode': 'master',
         }
@@ -621,8 +621,8 @@ class RK3576Hardware(HardwareBase):
   def get_stereo_baseline_mm(self) -> float:
     """Get stereo camera baseline in millimeters.
     
-    RK3576 uses 160mm baseline for extended depth perception (0-100m range).
-    2.67x wider than RK3588 for better depth accuracy.
+    RK3576 uses 160mm baseline for extended depth perception (0-160m range).
+    2x wider than RK3588 for better depth accuracy.
     
     Returns:
       Stereo baseline distance between left and right cameras (160mm)
@@ -633,12 +633,12 @@ class RK3576Hardware(HardwareBase):
     """Get maximum reliable depth detection distance.
     
     Based on stereo baseline and sensor resolution.
-    RK3576 with 160mm baseline: reliable to ~100m (2x RK3588)
+    RK3576 with 160mm baseline: reliable to ~160m (2x RK3588's 80m)
     
     Returns:
       Maximum reliable depth in meters
     """
-    return 100.0
+    return 160.0
 
   def get_stereo_focal_length_mm(self) -> float:
     """Get stereo camera focal length.

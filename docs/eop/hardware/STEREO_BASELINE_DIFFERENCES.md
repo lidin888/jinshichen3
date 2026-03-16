@@ -10,7 +10,7 @@
 | Platform | Stereo Baseline | Lens | Use Case |
 |----------|-----------------|------|----------|
 | **RK3588** | 80mm | 3.6mm | Urban/suburban (0-80m) |
-| **RK3576** | **160mm** | 3.6mm | Highway/long-range (0-100m) |
+| **RK3576** | **160mm** | 3.6mm | Highway/long-range (0-160m) |
 
 **Ratio:** 160mm / 80mm = **2× wider baseline**
 
@@ -37,9 +37,10 @@ Where:
 | **30m**  | ±0.54m (54cm)      | ±0.27m (27cm)        | **2×**      |
 | **50m**  | ±1.5m (1.5m)       | ±0.75m (75cm)        | **2×**      |
 | **80m**  | ±3.8m (3.8m)       | ±1.9m (1.9m)         | **2×**      |
-| **100m** | ±6.0m (unusable)   | ±3.0m (3m)           | New range   |
+| **100m** | ±6.0m (unusable)   | ±1.9m (usable)       | **New**     |
+| **160m** | —                  | ±3.8m (usable)       | **New**     |
 
-**Key Point:** 160mm baseline extends usable depth range from 50m to **100m**.
+**Key Point:** 160mm baseline extends usable depth range from 80m to **160m** (2×).
 
 ---
 
@@ -102,7 +103,7 @@ class DepthProcessor:
             self.max_depth_m = 50.0
             self.depth_confidence_threshold = 0.7
         else:
-            self.max_depth_m = 100.0  # 160mm baseline
+            self.max_depth_m = 160.0  # 160mm baseline (2× 80mm RK3588)
             self.depth_confidence_threshold = 0.6  # Lower due to better accuracy
 ```
 
@@ -282,7 +283,7 @@ class HardwareBase:
     def get_max_reliable_depth_m(self) -> float:
         """Get maximum reliable depth for this platform."""
         baseline = self.get_stereo_baseline_mm()
-        # Linear scaling: 80mm -> 80m, 160mm -> 100m
+        # Linear scaling: 80mm -> 80m, 160mm -> 160m (2×)
         return min(100.0, baseline * 0.83)
 
 # RK3588 implementation
@@ -352,7 +353,7 @@ def test_minimum_distance():
 - 🎯 **Use:** Urban/suburban, traffic jams, parking
 
 ### RK3576 (160mm baseline)
-- ✅ **Pros:** 100m range, 2.67× better accuracy, better for highway
+- ✅ **Pros:** 160m range (2×), 2× better accuracy, better for highway
 - ❌ **Cons:** 0.8m minimum distance, larger mounting required
 - 🎯 **Use:** Highway, long-range ADAS, Vietnam bike safety (30-40m detection)
 

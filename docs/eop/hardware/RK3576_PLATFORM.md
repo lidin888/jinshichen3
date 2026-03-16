@@ -101,7 +101,7 @@
 |--------|--------|------|------|----------|---------|-------|
 | **Road** | OX03C10 | **8mm** | ~39° | - | Primary driving | 0-150m |
 | **Wide Road** | OX03C10 | **1.7mm** | **~150°** | - | Peripheral vision | 0-150m |
-| **Stereo Left** | **GC4653** | **3.6mm** | **~110°** | **160mm** | Depth estimation | 0-100m |
+| **Stereo Left** | **GC4653** | **3.6mm** | **~110°** | **160mm** | Depth estimation | 0-160m |
 | **Stereo Right** | **GC4653** | **3.6mm** | **~110°** | **160mm** | Segmentation | 0-100m |
 | **Telephoto** | OX03C10 | **16mm** | **~20°** | - | **Mid-to-long range** | **30-300m** |
 
@@ -144,7 +144,7 @@
 | Platform | Display | Stereo Baseline | Effective Range | Use Case |
 |----------|---------|-----------------|-----------------|----------|
 | **RK3588** (7-inch) | 1024×600 | **80mm** | 0-50m | Urban/suburban |
-| **RK3576** (9.3-inch) | 1600×600 | **160mm** | 0-100m | Highway/long-range |
+| **RK3576** (9.3-inch) | 1600×600 | **160mm** | 0-160m | Highway/long-range |
 
 **Why 160mm baseline for 9.3-inch?**
 
@@ -584,7 +584,7 @@ Safety improvement:
 | **Cameras** | 4× (OX03C10 + GC4653) | 5× (OX03C10 + GC4653) | Long-range vision |
 | **Wide Camera** | 8mm | **1.7mm, 150° FOV** | Better peripheral |
 | **Stereo** | 3.6mm lenses, 80mm baseline | **3.6mm lenses, 160mm baseline** | 2× depth accuracy |
-| **Stereo Range** | 0-50m | 0-100m | Better long-range depth |
+| **Stereo Range** | 0-80m | 0-160m | Better long-range depth (2×)
 | **Max Detection** | 150m | 300m | 2× farther |
 | **VTSC Range** | 250m | 500m | Earlier curve detection |
 | **Display** | 7-inch 1024×600 | 9.3-inch 1600×600 | More UI space |

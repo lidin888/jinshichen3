@@ -19,8 +19,8 @@ Enhanced Vision features require the **stereo pipeline** for 3D depth perception
 |--------|--------------|-----|---------|-----------------|
 | **Road** | 8mm | 35° | Primary driving | 0-150m |
 | **Wide** | 1.7mm | 120° | Lane detection | 0-80m |
-| **Stereo Left** | **3.6mm** | **110°** | **Depth + Recording** | **0-100m** |
-| **Stereo Right** | **3.6mm** | **110°** | **Depth** | **0-100m** |
+| **Stereo Left** | **3.6mm** | **110°** | **Depth + Recording** | **0-160m** |
+| **Stereo Right** | **3.6mm** | **110°** | **Depth** | **0-160m** |
 
 **Stereo Configuration:**
 - **Baseline:** 80mm (distance between stereo cameras)
@@ -87,7 +87,7 @@ Enhanced Vision features require the **stereo pipeline** for 3D depth perception
 
 **Full Name:** Enhanced Lateral Controller  
 **Purpose:** Stereo-enhanced lateral control with obstacle avoidance and road boundary awareness  
-**Range:** 0-100m (stereo limitation)  
+**Range:** 0-160m (stereo limitation)  
 **Location:** Module inside `pathd`
 
 **Key Capabilities:**
@@ -144,7 +144,7 @@ GRIDD Output
 
 **Full Name:** Enhanced Longitudinal Controller  
 **Purpose:** Stereo-enhanced longitudinal control with surface-aware speed planning  
-**Range:** 0-100m (stereo limitation)  
+**Range:** 0-160m (stereo limitation)  
 **Location:** Module inside `pathd`
 
 **Key Capabilities:**
@@ -227,7 +227,7 @@ GRIDD Output
 
 **Architecture:**
 ```
-Stereo depth (0-100m)
+Stereo depth (0-160m)
     ↓
 Object detection (from GRIDD)
     ↓
