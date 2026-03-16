@@ -19,6 +19,10 @@ from openpilot.common.swaglog import cloudlog
 from openpilot.selfdrive.controls.lib.vtsc import VTSC
 # EOP: Dynamic Longitudinal Profile
 from openpilot.selfdrive.controls.lib.dlon import DLON
+# EOP: Map Turn Speed Control
+from openpilot.selfdrive.controls.lib.mtsc import MTSC
+# EOP: Map Speed Limit Control
+from openpilot.selfdrive.controls.lib.mslc import MSLC
 
 LON_MPC_STEP = 0.2  # first step is 0.2s
 A_CRUISE_MAX_VALS = [1.6, 1.2, 0.8, 0.6]
@@ -82,6 +86,14 @@ class LongitudinalPlanner:
     self.dlon = DLON()
     self.dlon_e2e_enabled = False
     self.dlon_result = {'mode': 'Disabled', 'e2e_enabled': False}
+    
+    # EOP: MTSC initialization (Map-based curve speed)
+    self.mtsc = MTSC()
+    self.mtsc_v_target = None
+    
+    # EOP: MSLC initialization (Map speed limits)
+    self.mslc = MSLC()
+    self.mslc_v_target = None
 
   @staticmethod
   def parse_model(model_msg):
@@ -162,11 +174,29 @@ class LongitudinalPlanner:
     if force_slow_decel:
       v_cruise = 0.0
 
-    # EOP: VTSC - Vision Turn Speed Control
+    # EOP: VTSC - Vision Turn Speed Control (0-250m range)
     # Adjust v_cruise based on predicted curve lateral acceleration
     self.vtsc_v_target, vtsc_state = self.vtsc.update(v_ego, sm['modelV2'])
     if self.vtsc_v_target is not None and self.vtsc_v_target < v_cruise:
       v_cruise = self.vtsc_v_target
+    
+    # EOP: MTSC - Map Turn Speed Control (250-500m range)
+    # Adjust v_cruise based on OSM map curvature data
+    if sm.updated['mapData']:
+      mtsc_output = self.mtsc.update(sm['mapData'], v_ego)
+      self.mtsc_v_target = mtsc_output['v_target']
+      if self.mtsc_v_target is not None and self.mtsc_v_target < v_cruise:
+        v_cruise = self.mtsc_v_target
+    
+    # EOP: MSLC - Map Speed Limit Control
+    # Adjust v_cruise based on OSM speed limit data
+    if sm.updated['mapData']:
+      driver_overriding = sm['carState'].gasPressed
+      current_time = sm.logMonoTime['carState'] * 1e-9
+      mslc_speed, mslc_state = self.mslc.update(sm['mapData'], v_ego, driver_overriding, current_time)
+      self.mslc_v_target = mslc_speed
+      if self.mslc_v_target is not None and self.mslc_v_target < v_cruise:
+        v_cruise = self.mslc_v_target
 
     self.mpc.set_weights(prev_accel_constraint, personality=sm['selfdriveState'].personality)
     self.mpc.set_cur_state(self.v_desired_filter.x, self.a_desired)
@@ -230,5 +260,13 @@ class LongitudinalPlanner:
     # EOP: DLON debug info
     longitudinalPlan.dlonMode = self.dlon_result['mode']
     longitudinalPlan.dlonE2EEnabled = self.dlon_e2e_enabled
+    
+    # EOP: MTSC/MSLC debug info
+    longitudinalPlan.mtscActive = self.mtsc_v_target is not None
+    longitudinalPlan.mslcActive = self.mslc_v_target is not None
+    if self.mtsc_v_target is not None:
+      longitudinalPlan.mtscSpeed = float(self.mtsc_v_target)
+    if self.mslc_v_target is not None:
+      longitudinalPlan.mslcSpeed = float(self.mslc_v_target)
 
     pm.send('longitudinalPlan', plan_send)
