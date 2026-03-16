@@ -51,7 +51,7 @@ def _load_rectification_maps(width: int, height: int):
         except Exception as e:
             logger.warning("gridd: calibration load failed (%s), using assumed values", e)
 
-    # Platform-specific stereo baseline (60mm for RK3588, 160mm for RK3576)
+    # Platform-specific stereo baseline (80mm for RK3588, 160mm for RK3576)
     f_px = 700.0
     cx, cy = width / 2.0, height / 2.0
     baseline_m = HARDWARE.get_stereo_baseline_mm() / 1000.0  # Convert mm to meters

@@ -51,10 +51,10 @@ gpu_paths = [Path('/sys/class/devfreq/fb000000.gpu'), Path('/dev/mali0')]
 | **Telephoto** | ❌ N/A | **⚠️ /dev/video4** |
 
 ### 4. Stereo Baseline ⚠️
-**Issue:** RK3576 has 160mm vs RK3588 60mm
+**Issue:** RK3576 has 160mm vs RK3588 80mm
 ```python
 # RK3588
-baseline_mm = 65  # GC4653 sensors
+baseline_mm = 80  # GC4653 sensors
 
 # RK3576
 baseline_mm = 160  # GC4653 sensors, wider for better depth
@@ -166,7 +166,7 @@ self._camera_defaults: list[dict[str, str]] = [
 
 ### 4. Fix Stereo Baseline
 ```python
-# RK3576 uses 160mm baseline (not 60mm)
+# RK3576 uses 160mm baseline (vs 80mm on RK3588)
 {
     "baseline_mm": float(os.getenv("RK3576_STEREO_BASELINE_MM", "160")),
 }

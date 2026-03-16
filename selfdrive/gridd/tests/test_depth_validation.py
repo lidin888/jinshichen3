@@ -23,7 +23,7 @@ class TestDepthValidation:
     # Test parameters
     IMAGE_WIDTH = 1280
     IMAGE_HEIGHT = 720
-    BASELINE_M = 0.06  # 60mm stereo baseline
+    BASELINE_M = 0.08  # 80mm stereo baseline
     FOCAL_PX = 700.0  # Typical focal length in pixels
 
     def _create_test_q_matrix(self, baseline_m: float, focal_px: float, cx: float, cy: float) -> np.ndarray:

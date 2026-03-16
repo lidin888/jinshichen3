@@ -448,13 +448,15 @@ def compute_speed_reduction(tracked_objects, predicted_objects, ego_velocity, gr
   closing_speed = most_critical['closing_speed']
 
   # Distance-based scaling (more aggressive at close range)
-  if distance > 50.0:
+  # Scale thresholds by platform max depth (80m RK3588, 200m RK3576)
+  max_depth = HARDWARE.get_max_reliable_depth_m()
+  if distance > max_depth:
     scale = 0.0  # Too far
-  elif distance > 30.0:
+  elif distance > max_depth * 0.6:  # 48m RK3588, 120m RK3576
     scale = 0.3  # Light braking
-  elif distance > 15.0:
+  elif distance > max_depth * 0.3:  # 24m RK3588, 60m RK3576
     scale = 0.6  # Medium braking
-  elif distance > 5.0:
+  elif distance > max_depth * 0.1:  # 8m RK3588, 20m RK3576
     scale = 1.0  # Strong braking
   else:
     scale = 1.5  # Emergency braking
@@ -598,7 +600,7 @@ class PathD:
 
     # stereoGround fields for emergency braking and lateral adjustment
     self._bike_hazard = False
-    self._drivable_limit_m = 100.0
+    self._drivable_limit_m = HARDWARE.get_max_reliable_depth_m()  # 80m RK3588, 200m RK3576
     self._occupancy_detected = False
     self._stereo_ground_last_time = 0.0
     # Multi-source corridor boundaries (fused from segmentation + vision model)

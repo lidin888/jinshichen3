@@ -2,14 +2,14 @@
 
 > **Document Purpose:** Index for EOP Enhanced Vision features requiring stereo pipeline  
 > **Hardware Requirement:** Dual-CSI stereo cameras (stereo_left + stereo_right)  
-> **Stereo Specs:** 3.6mm focal length, 60mm baseline, ~50m effective range  
+> **Stereo Specs:** 3.6mm focal length, 80mm baseline, ~80m effective range  
 > **Last Updated:** 2026-03-15
 
 ---
 
 ## Overview
 
-Enhanced Vision features require the **stereo pipeline** for 3D depth perception. Due to hardware specs (3.6mm lens, 60mm baseline), stereo depth is only reliable **0-50 meters**.
+Enhanced Vision features require the **stereo pipeline** for 3D depth perception. Due to hardware specs (3.6mm lens, 80mm baseline), stereo depth is only reliable **0-80 meters**.
 
 ---
 
@@ -23,12 +23,12 @@ Enhanced Vision features require the **stereo pipeline** for 3D depth perception
 | **Stereo Right** | **3.6mm** | **110°** | **Depth** | **0-100m** |
 
 **Stereo Configuration:**
-- **Baseline:** 60mm (distance between stereo cameras)
+- **Baseline:** 80mm (distance between stereo cameras)
 - **Depth Method:** SGBM (Semi-Global Block Matching)
 - **Depth Resolution:** 1280x720 @ 20Hz
 - **Depth Accuracy:** ±5% at 10m, ±10% at 50m
 
-**Key Limitation:** Stereo depth only reliable **0-50 meters** - features must account for this.
+**Key Limitation:** Stereo depth only reliable **0-80 meters** - features must account for this.
 
 ---
 
@@ -324,7 +324,7 @@ Warning → Pre-brake → AEB activation
 
 ### Phase 2: Stereo Pipeline (Required First)
 3. Implement SGBM stereo depth computation
-4. Calibrate stereo cameras (3.6mm, 60mm baseline)
+4. Calibrate stereo cameras (3.6mm, 80mm baseline)
 
 ### Phase 3: Enhanced Control (Weeks 5-10)
 5. **ELAT** - Lateral obstacle avoidance

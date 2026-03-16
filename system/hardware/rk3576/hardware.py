@@ -5,7 +5,7 @@ Premium tier hardware platform with 5-camera array including telephoto.
 RK3576 is similar to RK3588 but with:
 - Mali-G52 GPU (vs Mali-G610 on RK3588)
 - 5 cameras including 16mm telephoto (vs 4 on RK3588)
-- 160mm stereo baseline (vs 60mm on RK3588)
+- 160mm stereo baseline (vs 80mm on RK3588)
 - 9.3-inch 1600x600 display (vs 7-inch on RK3588)
 """
 
@@ -66,7 +66,7 @@ class RK3576Hardware(HardwareBase):
     # - Stereo Left: GC4653 on CSI2 (3.6mm lens) -> /dev/video22
     # - Stereo Right: GC4653 on CSI2 (3.6mm lens) -> /dev/video31
     # - Telephoto: OX03C10 on CSI3 (16mm lens) -> /dev/video4 (NEW)
-    # Stereo baseline: 160mm (vs 60mm on RK3588)
+    # Stereo baseline: 160mm (vs 80mm on RK3588)
     self._camera_defaults: list[dict[str, str]] = [
       {
         "msg": "roadCameraState",

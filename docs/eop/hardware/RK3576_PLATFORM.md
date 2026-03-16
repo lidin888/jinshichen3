@@ -154,7 +154,7 @@ Stereo Depth Accuracy:
 │ Baseline vs Depth Error (3.6mm lens, 1920×1080, 1px disparity)│
 ├─────────────────────────────────────────────────────────────┤
 │                                                               │
-│  60mm baseline (RK3588 7-inch):                             │
+│  80mm baseline (RK3588 7-inch):                             │
 │  ├─ @ 10m: ±0.1m error (good)                               │
 │  ├─ @ 30m: ±0.9m error (acceptable)                         │
 │  └─ @ 50m: ±2.5m error (marginal)                           │
@@ -583,7 +583,7 @@ Safety improvement:
 |---------|---------------|----------------|---------|
 | **Cameras** | 4× (OX03C10 + GC4653) | 5× (OX03C10 + GC4653) | Long-range vision |
 | **Wide Camera** | 8mm | **1.7mm, 150° FOV** | Better peripheral |
-| **Stereo** | 3.6mm lenses, 60mm baseline | **3.6mm lenses, 160mm baseline** | 2× depth accuracy |
+| **Stereo** | 3.6mm lenses, 80mm baseline | **3.6mm lenses, 160mm baseline** | 2× depth accuracy |
 | **Stereo Range** | 0-50m | 0-100m | Better long-range depth |
 | **Max Detection** | 150m | 300m | 2× farther |
 | **VTSC Range** | 250m | 500m | Earlier curve detection |

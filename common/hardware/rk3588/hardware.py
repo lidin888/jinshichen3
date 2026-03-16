@@ -89,7 +89,7 @@ class RK3588Hardware(HardwareBase):
         "sensor": os.getenv("RK3588_STEREO_SENSOR", "GC4653"),
         "mipi_lanes": int(os.getenv("RK3588_STEREO_LANES", "2")),
         "dphy": int(os.getenv("RK3588_STEREO_DPHY", "0")),   # DPHY0 left (master)
-        "baseline_mm": float(os.getenv("RK3588_STEREO_BASELINE_MM", "60")),
+        "baseline_mm": float(os.getenv("RK3588_STEREO_BASELINE_MM", "80")),
         "lens_focal_mm": float(os.getenv("RK3588_STEREO_FOCAL_MM", "2.5")),
         "width": int(os.getenv("RK3588_STEREO_WIDTH", "2560")),
         "height": int(os.getenv("RK3588_STEREO_HEIGHT", "1440")),
@@ -104,7 +104,7 @@ class RK3588Hardware(HardwareBase):
         "sensor": os.getenv("RK3588_STEREO_SENSOR", "GC4653"),
         "mipi_lanes": int(os.getenv("RK3588_STEREO_LANES", "2")),
         "dphy": int(os.getenv("RK3588_STEREO_DPHY_RIGHT", "1")),  # DPHY1 right (slave)
-        "baseline_mm": float(os.getenv("RK3588_STEREO_BASELINE_MM", "60")),
+        "baseline_mm": float(os.getenv("RK3588_STEREO_BASELINE_MM", "80")),
         "lens_focal_mm": float(os.getenv("RK3588_STEREO_FOCAL_MM", "2.5")),
         "width": int(os.getenv("RK3588_STEREO_WIDTH", "2560")),
         "height": int(os.getenv("RK3588_STEREO_HEIGHT", "1440")),
@@ -955,7 +955,7 @@ class RK3588Hardware(HardwareBase):
           'sensor': cam.get('sensor', 'GC4653'),  # DPHY0 sensor
           'mipi_lanes': cam.get('mipi_lanes', 2),
           'dphy': cam.get('dphy', 0),
-          'baseline_mm': cam.get('baseline_mm', 60.0),
+          'baseline_mm': cam.get('baseline_mm', 80.0),
           'lens_focal_mm': cam.get('lens_focal_mm', 2.5),
         }
       elif cam['id'] == 'stereo_right_camera':
@@ -964,7 +964,7 @@ class RK3588Hardware(HardwareBase):
           'sensor': cam.get('sensor', 'GC4653'),  # DPHY1 sensor
           'mipi_lanes': cam.get('mipi_lanes', 2),
           'dphy': cam.get('dphy', 1),
-          'baseline_mm': cam.get('baseline_mm', 60.0),
+          'baseline_mm': cam.get('baseline_mm', 80.0),
           'lens_focal_mm': cam.get('lens_focal_mm', 2.5),
         }
     return config
@@ -1113,23 +1113,23 @@ class RK3588Hardware(HardwareBase):
   def get_stereo_baseline_mm(self) -> float:
     """Get stereo camera baseline in millimeters.
     
-    RK3588 uses 60mm baseline for standard depth perception (0-50m range).
+    RK3588 uses 80mm baseline for standard depth perception (0-80m range).
     
     Returns:
-      Stereo baseline distance between left and right cameras (60mm)
+      Stereo baseline distance between left and right cameras (80mm)
     """
-    return 60.0
+    return 80.0
 
   def get_max_reliable_depth_m(self) -> float:
     """Get maximum reliable depth detection distance.
     
     Based on stereo baseline and sensor resolution.
-    RK3588 with 60mm baseline: reliable to ~50m
+    RK3588 with 80mm baseline: reliable to ~80m
     
     Returns:
       Maximum reliable depth in meters
     """
-    return 50.0
+    return 80.0
 
   def get_stereo_focal_length_mm(self) -> float:
     """Get stereo camera focal length.

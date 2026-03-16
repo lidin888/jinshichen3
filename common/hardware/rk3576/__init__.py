@@ -14,7 +14,7 @@ Key Differences from RK3588:
 - Same 6 TOPS NPU (3 cores) - IDENTICAL to RK3588
 - Mali-G52 GPU (vs Mali-G610 on RK3588)
 - 9.3-inch 1600x600 display support (vs 7-inch on RK3588)
-- 160mm stereo baseline (vs 60mm on RK3588)
+- 160mm stereo baseline (vs 80mm on RK3588)
 - 8GB LPDDR4X RAM (same as RK3588)
 
 GPIO/UART pins are DIFFERENT from RK3588 - see pins.py for mappings.

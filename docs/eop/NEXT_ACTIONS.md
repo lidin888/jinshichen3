@@ -54,7 +54,7 @@
 |-----------|---------------|------------------|--------|
 | **Road Camera** | OX03C10, 8mm | OX03C10, 8mm | ✅ Same |
 | **Wide Camera** | OX03C10, 8mm | OX03C10, **1.7mm** | ✅ Ultra-wide |
-| **Stereo Cameras** | GC4653, 3.6mm, **60mm** baseline | GC4653, 3.6mm, **160mm** baseline | ✅ Different |
+| **Stereo Cameras** | GC4653, 3.6mm, **80mm** baseline | GC4653, 3.6mm, **160mm** baseline | ✅ Different |
 | **Telephoto** | ❌ N/A | OX03C10, **16mm** | ✅ New |
 | **Display** | 7" 1024×600 | **9.3"** 1600×600 | ✅ Different |
 | **NPU** | 6 TOPS | 6 TOPS | ✅ Same |
@@ -65,7 +65,7 @@
 ```python
 # RK3588 - common/hardware/rk3588/hardware.py
 def get_stereo_baseline_mm(self) -> float:
-    return 60.0  # 60mm baseline, 50m max depth
+    return 80.0  # 80mm baseline, 80m max depth
 
 def get_max_reliable_depth_m(self) -> float:
     return 50.0
@@ -159,8 +159,8 @@ max_depth = 50.0  # meters
 
 # New (platform-aware)
 from openpilot.system.hardware import HARDWARE
-max_depth = HARDWARE.get_max_reliable_depth_m()  # 50m for RK3588, 100m for RK3576
-baseline = HARDWARE.get_stereo_baseline_mm()  # 60mm or 160mm
+max_depth = HARDWARE.get_max_reliable_depth_m()  # 80m for RK3588, 100m for RK3576
+baseline = HARDWARE.get_stereo_baseline_mm()  # 80mm or 160mm
 ```
 
 ### Action 3: Update pathd Safety Margins
@@ -257,7 +257,7 @@ All EOP components now follow the naming convention:
 
 | Aspect | RK3588 | RK3576 | Code Impact |
 |--------|--------|--------|-------------|
-| **Stereo Baseline** | 60mm | 160mm | Use `get_stereo_baseline_mm()` |
+| **Stereo Baseline** | 80mm | 160mm | Use `get_stereo_baseline_mm()` |
 | **Max Depth** | 50m | 100m | Use `get_max_reliable_depth_m()` |
 | **Stereo Sensor** | GC4653 | GC4653 | Same driver |
 | **Wide Camera** | 8mm | 1.7mm | Different FOV |

@@ -10,10 +10,10 @@ RK3576 is the **premium tier** platform for EOP with extended capabilities:
 |---------|---------------|------------------|
 | Cameras | 4× (OX03C10 + GC4653) | **5×** (OX03C10 + GC4653) |
 | Wide Camera | 8mm | **1.7mm, 150° FOV** |
-| Stereo | 3.6mm lenses, 60mm baseline | **3.6mm lenses, 160mm baseline** |
+| Stereo | 3.6mm lenses, 80mm baseline | **3.6mm lenses, 160mm baseline** |
 | Telephoto | ❌ No | ✅ **16mm, 20° FOV** (150-300m range) |
 | Display | 7" 1024×600 | **9.3" 1600×600** (ultrawide) |
-| Stereo Baseline | 60mm | **160mm** (2× depth accuracy) |
+| Stereo Baseline | 80mm | **160mm** (2× depth accuracy) |
 | NPU | 6 TOPS (3 cores) | 6 TOPS (3 cores) (same) |
 | Dual Model | ❌ No | ✅ **Standard + Long-range** |
 
@@ -165,7 +165,7 @@ frame = hw.camera.get_frame('telephoto')
 
 ## Stereo Depth
 
-160mm baseline provides **2× better depth accuracy** than RK3588:
+160mm baseline provides **2× better depth accuracy** than RK3588 (160mm vs 80mm):
 
 ```python
 # Stereo configuration

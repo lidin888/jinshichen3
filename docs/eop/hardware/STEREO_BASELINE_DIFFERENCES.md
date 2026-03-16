@@ -1,4 +1,4 @@
-# Stereo Baseline Differences: RK3588 (60mm) vs RK3576 (160mm)
+# Stereo Baseline Differences: RK3588 (80mm) vs RK3576 (160mm)
 
 > **Date:** 2026-03-16  
 > **Purpose:** Document the impact of different stereo baselines on EOP system behavior
@@ -9,10 +9,10 @@
 
 | Platform | Stereo Baseline | Lens | Use Case |
 |----------|-----------------|------|----------|
-| **RK3588** | 60mm | 3.6mm | Urban/suburban (0-50m) |
+| **RK3588** | 80mm | 3.6mm | Urban/suburban (0-80m) |
 | **RK3576** | **160mm** | 3.6mm | Highway/long-range (0-100m) |
 
-**Ratio:** 160mm / 60mm = **2.67× wider baseline**
+**Ratio:** 160mm / 80mm = **2× wider baseline**
 
 ---
 
@@ -31,13 +31,13 @@ Where:
 
 ### Error Comparison (3.6mm lens, 1920 width)
 
-| Distance | RK3588 (60mm) Error | RK3576 (160mm) Error | Improvement |
+| Distance | RK3588 (80mm) Error | RK3576 (160mm) Error | Improvement |
 |----------|---------------------|----------------------|-------------|
-| **10m**  | ±0.08m (8cm)       | ±0.03m (3cm)         | **2.67×**   |
-| **30m**  | ±0.72m (72cm)      | ±0.27m (27cm)        | **2.67×**   |
-| **50m**  | ±2.0m (2m)         | ±0.75m (75cm)        | **2.67×**   |
-| **80m**  | ±5.1m (unusable)   | ±1.9m (1.9m)         | **2.67×**   |
-| **100m** | N/A                | ±3.0m (3m)           | New range   |
+| **10m**  | ±0.06m (6cm)       | ±0.03m (3cm)         | **2×**      |
+| **30m**  | ±0.54m (54cm)      | ±0.27m (27cm)        | **2×**      |
+| **50m**  | ±1.5m (1.5m)       | ±0.75m (75cm)        | **2×**      |
+| **80m**  | ±3.8m (3.8m)       | ±1.9m (1.9m)         | **2×**      |
+| **100m** | ±6.0m (unusable)   | ±3.0m (3m)           | New range   |
 
 **Key Point:** 160mm baseline extends usable depth range from 50m to **100m**.
 
@@ -52,11 +52,11 @@ Wider baseline creates **larger close-range blind spots**:
 ```
 Min_Distance = (baseline / 2) × tan(FOV/2)
 
-RK3588 (60mm):  ~0.3m minimum
+RK3588 (80mm):  ~0.4m minimum
 RK3576 (160mm): ~0.8m minimum
 ```
 
-| Scenario | RK3588 (60mm) | RK3576 (160mm) | Impact |
+| Scenario | RK3588 (80mm) | RK3576 (160mm) | Impact |
 |----------|---------------|----------------|--------|
 | **Parking assist** | ✅ Works at 0.5m | ⚠️ Limited <0.8m | Use ultrasonic |
 | **Traffic jam** | ✅ 0-5m excellent | ✅ 1-5m excellent | Minor impact |
@@ -74,7 +74,7 @@ def calculate_depth(disparity, baseline_mm, focal_length_px):
     """
     Z = (f × B) / d
     
-    For same disparity, 160mm baseline gives 2.67× more depth
+    For same disparity, 160mm baseline gives 2× more depth
     Or: same depth requires 2.67× less disparity resolution
     """
     baseline_m = baseline_mm / 1000.0
@@ -114,7 +114,7 @@ def get_safety_margin(velocity_ms, baseline_mm):
     """
     Safety margin scales with baseline (better accuracy = smaller margin)
     """
-    base_margin = 1.5  # meters at 60mm baseline
+    base_margin = 1.5  # meters at 80mm baseline
     
     # Scale margin by baseline ratio
     if baseline_mm > 100:  # RK3576
@@ -163,7 +163,7 @@ def get_depth_range_color(distance_m, baseline_mm):
 # calibration/camera_calibration.py
 CALIBRATION_CONFIG = {
     'rk3588': {
-        'baseline_mm': 60,
+        'baseline_mm': 80,
         'checkerboard_rows': 6,
         'checkerboard_cols': 9,
         'square_size_mm': 80,
@@ -187,7 +187,7 @@ CALIBRATION_CONFIG = {
 
 ### 5.1 Depth Processing Load
 
-| Aspect | RK3588 (60mm) | RK3576 (160mm) | Impact |
+| Aspect | RK3588 (80mm) | RK3576 (160mm) | Impact |
 |--------|---------------|----------------|--------|
 | **Disparity range** | 0-128 px | 0-48 px | 63% less computation |
 | **Matching confidence** | Medium | High | Better matches |
@@ -282,7 +282,7 @@ class HardwareBase:
     def get_max_reliable_depth_m(self) -> float:
         """Get maximum reliable depth for this platform."""
         baseline = self.get_stereo_baseline_mm()
-        # Linear scaling: 60mm -> 50m, 160mm -> 100m
+        # Linear scaling: 80mm -> 80m, 160mm -> 100m
         return min(100.0, baseline * 0.83)
 
 # RK3588 implementation
@@ -346,7 +346,7 @@ def test_minimum_distance():
 
 ## 9. Summary
 
-### RK3588 (60mm baseline)
+### RK3588 (80mm baseline)
 - ✅ **Pros:** Better close-range (<1m), compact mounting
 - ❌ **Cons:** Limited to 50m, higher error at distance
 - 🎯 **Use:** Urban/suburban, traffic jams, parking

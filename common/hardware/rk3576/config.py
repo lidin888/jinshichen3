@@ -20,7 +20,7 @@ class RK3576Config:
     - GPU: Mali-G52 (vs Mali-G610 on RK3588)
     - Cameras: 5x OX03C10 (8mm + 16mm telephoto)
     - Display: 9.3-inch 1600x600 DSI
-    - Stereo: 160mm baseline (vs 60mm on RK3588)
+    - Stereo: 160mm baseline (vs 80mm on RK3588)
     """
     
     # Platform identification
