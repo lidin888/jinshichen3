@@ -2,14 +2,14 @@
 
 > **Document Purpose:** Index for EOP Enhanced Vision features requiring stereo pipeline  
 > **Hardware Requirement:** Dual-CSI stereo cameras (stereo_left + stereo_right)  
-> **Stereo Specs:** 2.8mm focal length, 80mm baseline, ~50m effective range  
+> **Stereo Specs:** 3.6mm focal length, 60mm baseline, ~50m effective range  
 > **Last Updated:** 2026-03-15
 
 ---
 
 ## Overview
 
-Enhanced Vision features require the **stereo pipeline** for 3D depth perception. Due to hardware specs (2.8mm lens, 80mm baseline), stereo depth is only reliable **0-50 meters**.
+Enhanced Vision features require the **stereo pipeline** for 3D depth perception. Due to hardware specs (3.6mm lens, 60mm baseline), stereo depth is only reliable **0-50 meters**.
 
 ---
 
@@ -19,11 +19,11 @@ Enhanced Vision features require the **stereo pipeline** for 3D depth perception
 |--------|--------------|-----|---------|-----------------|
 | **Road** | 8mm | 35° | Primary driving | 0-150m |
 | **Wide** | 1.7mm | 120° | Lane detection | 0-80m |
-| **Stereo Left** | **2.8mm** | **110°** | **Depth + Recording** | **0-50m** |
-| **Stereo Right** | **2.8mm** | **110°** | **Depth** | **0-50m** |
+| **Stereo Left** | **3.6mm** | **110°** | **Depth + Recording** | **0-100m** |
+| **Stereo Right** | **3.6mm** | **110°** | **Depth** | **0-100m** |
 
 **Stereo Configuration:**
-- **Baseline:** 80mm (distance between stereo cameras)
+- **Baseline:** 60mm (distance between stereo cameras)
 - **Depth Method:** SGBM (Semi-Global Block Matching)
 - **Depth Resolution:** 1280x720 @ 20Hz
 - **Depth Accuracy:** ±5% at 10m, ±10% at 50m
@@ -36,14 +36,14 @@ Enhanced Vision features require the **stereo pipeline** for 3D depth perception
 
 | Priority | Feature | Purpose | Range | Status |
 |----------|---------|---------|-------|--------|
-| **P1** | **GRIDD** | Perception foundation | 0-50m | ✅ Done |
+| **P1** | **GRIDD** | Perception foundation | 0-100m | ✅ Done |
 | **P2** | **RECORDD** | DVR recording (stereo_left) | - | ✅ Done |
-| **P3** | [ELAT](../controllers/enhanced/ELAT.md) | Enhanced Lateral Controller | 0-50m | ⏳ In Design |
-| **P4** | [ELON](../controllers/enhanced/ELON.md) | Enhanced Longitudinal Controller | 0-50m | ⏳ In Design |
-| **P5** | [AEB](../controllers/enhanced/AEB.md) | Automatic Emergency Braking | 0-50m | ⏳ Design |
+| **P3** | [ELAT](../controllers/enhanced/ELAT.md) | Enhanced Lateral Controller | 0-100m | ⏳ In Design |
+| **P4** | [ELON](../controllers/enhanced/ELON.md) | Enhanced Longitudinal Controller | 0-100m | ⏳ In Design |
+| **P5** | [AEB](../controllers/enhanced/AEB.md) | Automatic Emergency Braking | 0-100m | ⏳ Design |
 | **P6** | [TLD](./ADDITIONAL_STEREO_FEATURES.md) | Traffic Light Detection | 0-100m | ⏳ Design |
-| **P7** | [RCD](../controllers/enhanced/RCD.md) | Road Condition Detection | 0-50m | ⏳ Design |
-| **P4** | **AEB** | Emergency Braking | 0-50m | ⏳ In Design |
+| **P7** | [RCD](../controllers/enhanced/RCD.md) | Road Condition Detection | 0-100m | ⏳ Design |
+| **P4** | **AEB** | Emergency Braking | 0-100m | ⏳ In Design |
 
 
 ---
@@ -72,7 +72,7 @@ Enhanced Vision features require the **stereo pipeline** for 3D depth perception
 **File:** `selfdrive/recordd/recordd.py`  
 
 **Specs:**
-- Source: stereo_left (2.8mm, wide FOV)
+- Source: stereo_left (3.6mm, wide FOV)
 - Resolution: 1920x1080 @ 30fps
 - Codec: H.264 hardware encoding
 - Storage: Ring buffer to SD card
@@ -87,7 +87,7 @@ Enhanced Vision features require the **stereo pipeline** for 3D depth perception
 
 **Full Name:** Enhanced Lateral Controller  
 **Purpose:** Stereo-enhanced lateral control with obstacle avoidance and road boundary awareness  
-**Range:** 0-50m (stereo limitation)  
+**Range:** 0-100m (stereo limitation)  
 **Location:** Module inside `pathd`
 
 **Key Capabilities:**
@@ -144,7 +144,7 @@ GRIDD Output
 
 **Full Name:** Enhanced Longitudinal Controller  
 **Purpose:** Stereo-enhanced longitudinal control with surface-aware speed planning  
-**Range:** 0-50m (stereo limitation)  
+**Range:** 0-100m (stereo limitation)  
 **Location:** Module inside `pathd`
 
 **Key Capabilities:**
@@ -209,7 +209,7 @@ GRIDD Output
 
 **Full Name:** Automatic Emergency Braking  
 **Purpose:** Stereo-based forward collision avoidance  
-**Range:** 0-50m (critical limitation)  
+**Range:** 0-100m (critical limitation)  
 
 **⚠️ CRITICAL LIMITATION:**
 
@@ -227,7 +227,7 @@ GRIDD Output
 
 **Architecture:**
 ```
-Stereo depth (0-50m)
+Stereo depth (0-100m)
     ↓
 Object detection (from GRIDD)
     ↓
@@ -264,7 +264,7 @@ Warning → Pre-brake → AEB activation
 
 **Reason for Removal:**
 - Requires reliable detection at >50m for useful warning time
-- Stereo only works 0-50m
+- Stereo only works 0-100m
 - At highway speeds, 50m provides only ~1-2s warning
 - Use DLon mode switching instead (vision-based prediction)
 
@@ -296,7 +296,7 @@ Warning → Pre-brake → AEB activation
 |------------|-------------|-----------------|
 | **Lane detection** | ✅ Yes (8mm camera) | ✅ Better with depth |
 | **Object detection** | ✅ Yes (2D) | ✅ Yes (3D with depth) |
-| **AEB** | ❌ No | ✅ Yes (0-50m only) |
+| **AEB** | ❌ No | ✅ Yes (0-100m only) |
 
 | **Lateral avoidance** | ❌ No | ✅ Yes (ELAT) |
 | **Surface speed adjust** | ❌ No | ✅ Yes (ELON) |
@@ -324,7 +324,7 @@ Warning → Pre-brake → AEB activation
 
 ### Phase 2: Stereo Pipeline (Required First)
 3. Implement SGBM stereo depth computation
-4. Calibrate stereo cameras (2.8mm, 80mm baseline)
+4. Calibrate stereo cameras (3.6mm, 60mm baseline)
 
 ### Phase 3: Enhanced Control (Weeks 5-10)
 5. **ELAT** - Lateral obstacle avoidance

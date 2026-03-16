@@ -5,7 +5,7 @@ Premium tier hardware platform with 5-camera array including telephoto.
 RK3576 is similar to RK3588 but with:
 - Mali-G52 GPU (vs Mali-G610 on RK3588)
 - 5 cameras including 16mm telephoto (vs 4 on RK3588)
-- 160mm stereo baseline (vs 65mm on RK3588)
+- 160mm stereo baseline (vs 60mm on RK3588)
 - 9.3-inch 1600x600 display (vs 7-inch on RK3588)
 """
 
@@ -62,12 +62,11 @@ class RK3576Hardware(HardwareBase):
 
     # Camera Topology (RK3576 Premium):
     # - Road: OX03C10 on CSI0 (8mm lens) -> /dev/video0
-    # - Wide: OX03C10 on CSI1 (8mm lens) -> /dev/video1
-    # - Stereo Left: OX03C10 on CSI2 (8mm lens) -> /dev/video22
-    # - Stereo Right: OX03C10 on CSI2 (8mm lens) -> /dev/video31
+    # - Wide: OX03C10 on CSI1 (1.7mm lens) -> /dev/video1
+    # - Stereo Left: GC4653 on CSI2 (3.6mm lens) -> /dev/video22
+    # - Stereo Right: GC4653 on CSI2 (3.6mm lens) -> /dev/video31
     # - Telephoto: OX03C10 on CSI3 (16mm lens) -> /dev/video4 (NEW)
-    # All sensors: OX03C10 with unified configuration
-    # Stereo baseline: 160mm (vs 65mm on RK3588)
+    # Stereo baseline: 160mm (vs 60mm on RK3588)
     self._camera_defaults: list[dict[str, str]] = [
       {
         "msg": "roadCameraState",
@@ -100,13 +99,13 @@ class RK3576Hardware(HardwareBase):
         "stream": "stereo",
         "device": os.getenv("RK3576_STEREO_LEFT_CAM", "/dev/video22"),
         "id": "stereo_left_camera",
-        "sensor": os.getenv("RK3576_STEREO_SENSOR", "OX03C10"),
+        "sensor": os.getenv("RK3576_STEREO_SENSOR", "GC4653"),
         "mipi_lanes": int(os.getenv("RK3576_STEREO_LANES", "4")),
         "dphy": int(os.getenv("RK3576_STEREO_DPHY", "2")),
         "baseline_mm": float(os.getenv("RK3576_STEREO_BASELINE_MM", "160")),  # 160mm baseline
-        "lens_focal_mm": float(os.getenv("RK3576_STEREO_FOCAL_MM", "8.0")),
-        "width": int(os.getenv("RK3576_STEREO_WIDTH", "1920")),
-        "height": int(os.getenv("RK3576_STEREO_HEIGHT", "1280")),
+        "lens_focal_mm": float(os.getenv("RK3576_STEREO_FOCAL_MM", "3.6")),
+        "width": int(os.getenv("RK3576_STEREO_WIDTH", "2560")),
+        "height": int(os.getenv("RK3576_STEREO_HEIGHT", "1440")),
         "fps": int(os.getenv("RK3576_STEREO_FPS", "30")),
         "sync_mode": "master",
       },
@@ -115,13 +114,13 @@ class RK3576Hardware(HardwareBase):
         "stream": "stereo_right",
         "device": os.getenv("RK3576_STEREO_RIGHT_CAM", "/dev/video31"),
         "id": "stereo_right_camera",
-        "sensor": os.getenv("RK3576_STEREO_SENSOR", "OX03C10"),
+        "sensor": os.getenv("RK3576_STEREO_SENSOR", "GC4653"),
         "mipi_lanes": int(os.getenv("RK3576_STEREO_LANES", "4")),
         "dphy": int(os.getenv("RK3576_STEREO_DPHY_RIGHT", "2")),
         "baseline_mm": float(os.getenv("RK3576_STEREO_BASELINE_MM", "160")),  # 160mm baseline
-        "lens_focal_mm": float(os.getenv("RK3576_STEREO_FOCAL_MM", "8.0")),
-        "width": int(os.getenv("RK3576_STEREO_WIDTH", "1920")),
-        "height": int(os.getenv("RK3576_STEREO_HEIGHT", "1280")),
+        "lens_focal_mm": float(os.getenv("RK3576_STEREO_FOCAL_MM", "3.6")),
+        "width": int(os.getenv("RK3576_STEREO_WIDTH", "2560")),
+        "height": int(os.getenv("RK3576_STEREO_HEIGHT", "1440")),
         "fps": int(os.getenv("RK3576_STEREO_FPS", "30")),
         "sync_mode": "slave",
       },
@@ -614,4 +613,39 @@ class RK3576Hardware(HardwareBase):
     return success
 
   def get_can_bitrate(self) -> int:
-    return self._can_bitrate
+
+  # ============================================================================
+  # Stereo Configuration (RK3576 Premium)
+  # ============================================================================
+
+  def get_stereo_baseline_mm(self) -> float:
+    """Get stereo camera baseline in millimeters.
+    
+    RK3576 uses 160mm baseline for extended depth perception (0-100m range).
+    2.67x wider than RK3588 for better depth accuracy.
+    
+    Returns:
+      Stereo baseline distance between left and right cameras (160mm)
+    """
+    return 160.0
+
+  def get_max_reliable_depth_m(self) -> float:
+    """Get maximum reliable depth detection distance.
+    
+    Based on stereo baseline and sensor resolution.
+    RK3576 with 160mm baseline: reliable to ~100m (2x RK3588)
+    
+    Returns:
+      Maximum reliable depth in meters
+    """
+    return 100.0
+
+  def get_stereo_focal_length_mm(self) -> float:
+    """Get stereo camera focal length.
+    
+    Returns:
+      Focal length in millimeters (3.6mm for RK3576 stereo)
+    """
+    return 3.6
+
+  def get_can_bitrate(self) -> int:

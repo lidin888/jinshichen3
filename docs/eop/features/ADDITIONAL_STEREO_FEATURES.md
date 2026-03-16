@@ -15,7 +15,7 @@
 | **SceneSeg** | Custom segmentation | 19 classes (road, vehicle, pedestrian, etc.) | Core 1 |
 | **PP-LiteSeg** | Lightweight segmentation | Road mask, lane boundaries | Core 1 |
 | **YOLO-Road** | YOLO-nano | 80 COCO classes from 8mm camera | Core 2 |
-| **YOLO-Stereo** | YOLO-nano | 80 COCO classes from 2.8mm camera | Core 2 |
+| **YOLO-Stereo** | YOLO-nano | 80 COCO classes from 3.6mm camera | Core 2 |
 | **SGBM Depth** | OpenCV/Custom | 1280x720 depth map | CPU (A76) |
 | **GRIDD Fusion** | BEV projection | 3D occupancy grid | CPU (A76) |
 

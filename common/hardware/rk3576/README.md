@@ -8,10 +8,12 @@ RK3576 is the **premium tier** platform for EOP with extended capabilities:
 
 | Feature | RK3588 (Base) | RK3576 (Premium) |
 |---------|---------------|------------------|
-| Cameras | 4× OX03C10 (8mm) | **5× OX03C10** (8mm + 16mm telephoto) |
+| Cameras | 4× (OX03C10 + GC4653) | **5×** (OX03C10 + GC4653) |
+| Wide Camera | 8mm | **1.7mm, 150° FOV** |
+| Stereo | 3.6mm lenses, 60mm baseline | **3.6mm lenses, 160mm baseline** |
 | Telephoto | ❌ No | ✅ **16mm, 20° FOV** (150-300m range) |
 | Display | 7" 1024×600 | **9.3" 1600×600** (ultrawide) |
-| Stereo Baseline | 80mm | **160mm** (2× depth accuracy) |
+| Stereo Baseline | 60mm | **160mm** (2× depth accuracy) |
 | NPU | 6 TOPS (3 cores) | 6 TOPS (3 cores) (same) |
 | Dual Model | ❌ No | ✅ **Standard + Long-range** |
 
@@ -61,9 +63,9 @@ common/hardware/rk3576/
 | ID | Camera | Sensor | Lens | FOV | Purpose | NPU Core |
 |----|--------|--------|------|-----|---------|----------|
 | 0 | Road | OX03C10 | 8mm | 120° | Primary driving | Core 0 |
-| 1 | Wide Road | OX03C10 | 8mm | 120° | Wide context | Core 0 |
-| 2 | Stereo Left | OX03C10 | 8mm | 120° | Depth left | Core 1 |
-| 3 | Stereo Right | OX03C10 | 8mm | 120° | Depth right | Core 1 |
+| 1 | Wide Road | OX03C10 | 1.7mm | 150° | Wide context | Core 0 |
+| 2 | Stereo Left | **GC4653** | 3.6mm | 110° | Depth left | Core 1 |
+| 3 | Stereo Right | **GC4653** | 3.6mm | 110° | Depth right | Core 1 |
 | 4 | **Telephoto** | OX03C10 | **16mm** | **20°** | **Long-range** | Core 2 |
 
 ### Long-Range Benefits

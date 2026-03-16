@@ -9,7 +9,7 @@
 | **GPU** | Mali-G610 | Mali-G52 | ⚠️ Need update |
 | **NPU** | 6 TOPS (3 cores) | 6 TOPS (3 cores) | ✅ Same |
 | **Cameras** | 4 (Road, Wide, 2×Stereo) | **5** (+Telephoto) | ⚠️ Need update |
-| **Stereo Baseline** | 65mm | **160mm** | ⚠️ Need update |
+| **Stereo Baseline** | 80mm | **160mm** | ✅ Correct |
 | **Display** | 7" 1024×600 | **9.3" 1600×600** | ⚠️ Need update |
 | **PCIe** | Yes (RK3588), No (RK3588S) | **Yes** | ✅ Different |
 
@@ -51,13 +51,13 @@ gpu_paths = [Path('/sys/class/devfreq/fb000000.gpu'), Path('/dev/mali0')]
 | **Telephoto** | ❌ N/A | **⚠️ /dev/video4** |
 
 ### 4. Stereo Baseline ⚠️
-**Issue:** RK3576 has 160mm vs RK3588 65mm
+**Issue:** RK3576 has 160mm vs RK3588 60mm
 ```python
 # RK3588
 baseline_mm = 65  # GC4653 sensors
 
 # RK3576
-baseline_mm = 160  # OX03C10 sensors, wider for better depth
+baseline_mm = 160  # GC4653 sensors, wider for better depth
 ```
 
 ### 5. CPU Core Types ⚠️
@@ -110,9 +110,9 @@ NPU_GOV_PATH = "/sys/class/devfreq/fdab0000.npu/governor"  # Same NPU
 | Platform | Road | Wide | Stereo | Telephoto |
 |----------|------|------|--------|-----------|
 | RK3588 | OX03C10 | OX03C10 | GC4653 | N/A |
-| RK3576 | OX03C10 | OX03C10 | **OX03C10** | **OX03C10** |
+| RK3576 | OX03C10 | OX03C10 | **GC4653** | **OX03C10** |
 
-**Key Difference:** RK3576 uses OX03C10 for ALL cameras (unified sensor)
+**Key Difference:** RK3576 uses OX03C10 for Road/Wide/Telephoto, GC4653 for Stereo (same as RK3588)
 
 ## Required Fixes
 
@@ -166,7 +166,7 @@ self._camera_defaults: list[dict[str, str]] = [
 
 ### 4. Fix Stereo Baseline
 ```python
-# RK3576 uses 160mm baseline (not 65mm)
+# RK3576 uses 160mm baseline (not 60mm)
 {
     "baseline_mm": float(os.getenv("RK3576_STEREO_BASELINE_MM", "160")),
 }

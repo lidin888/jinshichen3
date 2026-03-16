@@ -3,7 +3,7 @@
 > **Platform:** Rockchip RK3576  
 > **NPU:** 6 TOPS (same as RK3588)  
 > **Display:** 9.3-inch DSI 1600x600 (ultrawide)  
-> **Cameras:** 5× OX03C10 (standard 8mm ×4 + narrow 16mm ×1)  
+> **Cameras:** 5× (OX03C10 + GC4653) - 1.7mm wide / 8mm road / GC4653 stereo / 16mm tele  
 > **Use Case:** Full-featured ADAS with long-range highway enhancement  
 
 ---
@@ -33,7 +33,7 @@
 ├─────────────────────────────────────────────────────────────────┤
 │                                                                  │
 │  ✅  5th Camera Channel (narrow telephoto)                      │
-│     → Standard: 8mm FOV (road, wide_road, stereo pair)         │
+│     → Standard: 8mm road, 1.7mm wide, 3.6mm stereo pair        │
 │     → NEW: 16mm FOV (telephoto for long-range detection)       │
 │                                                                  │
 │  ✅  9.3-inch Ultrawide Display (1600×600)                      │
@@ -65,7 +65,7 @@
 │  │                    WINDSHIELD                            │   │
 │  │                                                          │   │
 │  │    [Wide Road]        [Road]        [Narrow/Tele]       │   │
-│  │     8mm lens         8mm lens        16mm lens          │   │
+│  │     1.7mm lens       8mm lens        16mm lens          │   │
 │  │     110° HFOV        110° HFOV        35° HFOV          │   │
 │  │     0-150m           0-150m           30-300m           │   │
 │  │     ┌─────┐          ┌─────┐          ┌─────┐           │   │
@@ -78,7 +78,7 @@
 │  ┌───────────────────────────┬───────────────────────────┐     │
 │  │                           │                           │     │
 │  │  [Stereo Left]            │            [Stereo Right] │     │
-│  │   8mm lens                │             8mm lens      │     │
+│  │   3.6mm lens              │             3.6mm lens    │     │
 │  │   ┌─────┐                 │             ┌─────┐       │     │
 │  │   │ CSI2│◄──── 160mm ────►│             │ CSI3│       │     │
 │  │   └─────┘    baseline     │             └─────┘       │     │
@@ -99,10 +99,10 @@
 
 | Camera | Sensor | Lens | HFOV | Baseline | Purpose | Range |
 |--------|--------|------|------|----------|---------|-------|
-| **Road** | OX03C10 | 8mm | ~39° | - | Primary driving | 0-150m |
-| **Wide Road** | OX03C10 | 8mm | ~39° | - | Peripheral vision | 0-150m |
-| **Stereo Left** | OX03C10 | 8mm | ~39° | **160mm** | Depth estimation | 0-100m |
-| **Stereo Right** | OX03C10 | 8mm | ~39° | **160mm** | Segmentation | 0-100m |
+| **Road** | OX03C10 | **8mm** | ~39° | - | Primary driving | 0-150m |
+| **Wide Road** | OX03C10 | **1.7mm** | **~150°** | - | Peripheral vision | 0-150m |
+| **Stereo Left** | **GC4653** | **3.6mm** | **~110°** | **160mm** | Depth estimation | 0-100m |
+| **Stereo Right** | **GC4653** | **3.6mm** | **~110°** | **160mm** | Segmentation | 0-100m |
 | **Telephoto** | OX03C10 | **16mm** | **~20°** | - | **Mid-to-long range** | **30-300m** |
 
 ### 2.3 16mm Telephoto Camera Details
@@ -151,10 +151,10 @@
 ```
 Stereo Depth Accuracy:
 ┌─────────────────────────────────────────────────────────────┐
-│ Baseline vs Depth Error (8mm lens, 1920×1080, 1px disparity)│
+│ Baseline vs Depth Error (3.6mm lens, 1920×1080, 1px disparity)│
 ├─────────────────────────────────────────────────────────────┤
 │                                                               │
-│  80mm baseline (RK3588 7-inch):                             │
+│  60mm baseline (RK3588 7-inch):                             │
 │  ├─ @ 10m: ±0.1m error (good)                               │
 │  ├─ @ 30m: ±0.9m error (acceptable)                         │
 │  └─ @ 50m: ±2.5m error (marginal)                           │
@@ -581,8 +581,9 @@ Safety improvement:
 
 | Feature | RK3588 (4 cam) | RK3576 (5 cam) | Benefit |
 |---------|---------------|----------------|---------|
-| **Cameras** | 4× OX03C10 (8mm) | 5× OX03C10 (8mm + 16mm) | Long-range vision |
-| **Stereo Baseline** | **80mm** | **160mm** | 2× depth accuracy |
+| **Cameras** | 4× (OX03C10 + GC4653) | 5× (OX03C10 + GC4653) | Long-range vision |
+| **Wide Camera** | 8mm | **1.7mm, 150° FOV** | Better peripheral |
+| **Stereo** | 3.6mm lenses, 60mm baseline | **3.6mm lenses, 160mm baseline** | 2× depth accuracy |
 | **Stereo Range** | 0-50m | 0-100m | Better long-range depth |
 | **Max Detection** | 150m | 300m | 2× farther |
 | **VTSC Range** | 250m | 500m | Earlier curve detection |

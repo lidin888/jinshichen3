@@ -20,7 +20,7 @@ class RK3576Config:
     - GPU: Mali-G52 (vs Mali-G610 on RK3588)
     - Cameras: 5x OX03C10 (8mm + 16mm telephoto)
     - Display: 9.3-inch 1600x600 DSI
-    - Stereo: 160mm baseline (vs 80mm on RK3588)
+    - Stereo: 160mm baseline (vs 60mm on RK3588)
     """
     
     # Platform identification
@@ -37,6 +37,8 @@ class RK3576Config:
     NPU_CORE_FREQ_MHZ = 1000
     
     # Camera Configuration (5 cameras vs 4 on RK3588)
+    # Lens focal lengths: wide=1.7mm, road=8mm, tele=16mm, stereo L/R=3.6mm
+    # Sensors: Road/Wide/Tele = OX03C10, Stereo L/R = GC4653 (same as RK3588)
     CAMERAS = {
         'road': {
             'id': 0,
@@ -51,8 +53,8 @@ class RK3576Config:
         'wide_road': {
             'id': 1,
             'sensor': 'OX03C10',
-            'focal_length': '8mm',
-            'fov': '120°',
+            'focal_length': '1.7mm',  # Ultra-wide for context
+            'fov': '150°',
             'resolution': (1920, 1280),
             'fps': 30,
             'purpose': 'wide_context',
@@ -60,20 +62,20 @@ class RK3576Config:
         },
         'stereo_left': {
             'id': 2,
-            'sensor': 'OX03C10',
-            'focal_length': '8mm',
-            'fov': '120°',
-            'resolution': (1920, 1280),
+            'sensor': 'GC4653',  # Same as RK3588 - GC4653 for stereo
+            'focal_length': '3.6mm',
+            'fov': '110°',
+            'resolution': (2560, 1440),  # GC4653 native resolution
             'fps': 30,
             'purpose': 'stereo_depth_left',
             'npu_core': 1,
         },
         'stereo_right': {
             'id': 3,
-            'sensor': 'OX03C10',
-            'focal_length': '8mm',
-            'fov': '120°',
-            'resolution': (1920, 1280),
+            'sensor': 'GC4653',  # Same as RK3588 - GC4653 for stereo
+            'focal_length': '3.6mm',
+            'fov': '110°',
+            'resolution': (2560, 1440),  # GC4653 native resolution
             'fps': 30,
             'purpose': 'stereo_depth_right',
             'npu_core': 1,
@@ -81,7 +83,7 @@ class RK3576Config:
         'telephoto': {
             'id': 4,
             'sensor': 'OX03C10',
-            'focal_length': '16mm',  # NEW: Telephoto for long-range
+            'focal_length': '16mm',  # Telephoto for long-range
             'fov': '20°',
             'resolution': (1920, 1280),
             'fps': 30,
@@ -90,16 +92,20 @@ class RK3576Config:
         },
     }
     
-    # Stereo Configuration (160mm vs 80mm on RK3588)
-    STEREO_BASELINE_MM = 160  # 2x wider than RK3588
+    # Stereo Configuration
+    # RK3576: 160mm baseline (premium)
+    # RK3588: 80mm baseline (standard)
+    STEREO_BASELINE_MM = 160  # 2x wider than RK3588 for better depth accuracy
     STEREO_MAX_DEPTH_M = 150
     STEREO_MIN_DEPTH_M = 0.5
     
-    # Display Configuration (9.3-inch vs 7-inch on RK3588)
+    # Display Configuration
+    # RK3576: 9.3-inch 1600x600 (premium ultrawide)
+    # RK3588: 7-inch 1024x600 (standard)
     DISPLAY = {
         'primary': {
             'type': 'DSI',
-            'resolution': (1600, 600),  # Ultrawide aspect ratio
+            'resolution': (1600, 600),  # Ultrawide 21:9 aspect ratio
             'diagonal_inch': 9.3,
             'touch': True,
         },
