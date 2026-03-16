@@ -1,7 +1,7 @@
 # EOP Next Actions - Code Implementation Status
 
-> **Last Updated:** 2026-03-16 (commit ed1b59113 + RK3576 hardware comprehensive update)  
-> **Status:** NAVD & TRIPD IMPLEMENTED, RK3576 hardware updated, Process config pending
+> **Last Updated:** 2026-03-16 (commit daa17bc3a + documentation cleanup)  
+> **Status:** NAVD & TRIPD IMPLEMENTED, RK3576 hardware complete, All docs committed
 
 ---
 
@@ -81,9 +81,9 @@ def get_max_reliable_depth_m(self) -> float:
 ### ⏳ Pending Integration
 | Feature | Target Location | Status |
 |---------|-----------------|--------|
-| **NAVD/TRIPD Process Registration** | `system/manager/process_config.py` | Need to add to process list |
-| **gridd baseline adaptation** | `selfdrive/gridd/depth_processor.py` | Use hardware.get_stereo_baseline_mm() |
-| **pathd safety margin** | `selfdrive/pathd/collision_avoidance.py` | Adapt by baseline |
+| **NAVD/TRIPD Process Registration** | `system/manager/process_config.py` | Ready to implement |
+| **gridd baseline adaptation** | `selfdrive/gridd/depth_processor.py` | Ready to implement |
+| **pathd safety margin** | `selfdrive/pathd/collision_avoidance.py` | Ready to implement |
 
 ---
 
