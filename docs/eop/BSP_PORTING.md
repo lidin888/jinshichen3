@@ -19,6 +19,7 @@ Total database size: **~600 GB** across 44 vendor folders.
 | GC4653 Camera | `EmbedFire[GC4653Camera]Module_Resources/` | PDFs only | ❌ No driver source |
 | IMX415 Camera | `EmbedFire[IMX415Camera]Module_Resources/` | ZIP (PDFs) | ❌ No driver source |
 | LubanCat AI manual | (ZIP) | Python RKNN examples | ✅ RKNNLite pattern confirmed |
+| Comprehensive code archive | `1-Embedfire.../Accompanying_Code/lubancat_rk_code_storage_20250709.tar.gz` | 512 MB, **encrypted** | ❌ Password protected |
 | RTL8821CE datasheet | `Wireless_Network_Card/` | PDF | 📖 Reference |
 | RTL8822CE datasheet | `Wireless_Network_Card/` | PDF | 📖 Reference |
 | RTL8852BE datasheet | `Wireless_Network_Card/RTL8852BE/` | PDFs | 📖 Reference |
