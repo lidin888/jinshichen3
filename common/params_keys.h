@@ -227,6 +227,13 @@ inline static std::unordered_map<std::string, ParamKeyAttributes> keys = {
     {"TripB_StartTime", {PERSISTENT, FLOAT, "0.0"}},
     {"TripMode", {PERSISTENT, INT, "0"}},
 
+    // RTK GPS (RK3576 only — u-blox ZED-F9P-04B)
+    {"EOPRTKEnabled",   {PERSISTENT, BOOL, "0"}},
+    {"EOPNTRIPEnabled", {PERSISTENT, BOOL, "0"}},
+    {"EOPNTRIPCaster",  {PERSISTENT, STRING, ""}},
+    {"EOPNTRIPPort",    {PERSISTENT, INT, "2101"}},
+    {"EOPNTRIPMount",   {PERSISTENT, STRING, ""}},
+
     // CAT - Car Adaptive Tuning
     {"EOPCATEnabled", {PERSISTENT, BOOL, "0"}},
     {"EOPCATManualSREnabled", {PERSISTENT, BOOL, "0"}},

@@ -513,6 +513,68 @@ void EopPanel::add_recording_controls() {
   addItem(recorders_toggle);
 }
 
+void EopPanel::add_gps_rtk_toggles() {
+  addItem(new LabelControl(tr("🛰 GPS / RTK Corrections"),
+                           tr("RK3576 only. Requires u-blox ZED-F9P-04B on UART7 "
+                              "and an NTRIP-capable internet connection for RTK Fixed mode.")));
+
+  auto rtk_toggle = new ParamControl(
+      "EOPRTKEnabled",
+      tr("Enable RTK GPS"),
+      tr("Activate centimeter-level positioning via u-blox ZED-F9P-04B.\n"
+         "Baud is auto-negotiated from 38400 (factory) to 115200 on boot.\n"
+         "RK3576 platform only."),
+      "", this);
+  addItem(rtk_toggle);
+  toggles["EOPRTKEnabled"] = rtk_toggle;
+
+  auto ntrip_toggle = new ParamControl(
+      "EOPNTRIPEnabled",
+      tr("Enable NTRIP Corrections"),
+      tr("Connect to an NTRIP caster to receive RTCM3.3 differential corrections.\n"
+         "Corrections are fed to UART2 of the ZED-F9P to achieve RTK Fixed mode."),
+      "", this);
+  addItem(ntrip_toggle);
+  toggles["EOPNTRIPEnabled"] = ntrip_toggle;
+
+  // NTRIP Caster — shows current value; opens keyboard dialog on press
+  auto ntrip_caster_btn = new ButtonControl(
+      tr("NTRIP Caster"),
+      tr("SET"),
+      tr("Hostname or IP address of the NTRIP caster (e.g. rtk2go.com)."));
+  QObject::connect(ntrip_caster_btn, &ButtonControl::clicked, [=]() {
+    const QString current = QString::fromStdString(params.get("EOPNTRIPCaster"));
+    const QString val = InputDialog::getText(tr("NTRIP Caster"), this,
+                                             tr("Hostname or IP (e.g. rtk2go.com)"),
+                                             false, -1, current);
+    if (!val.isNull())
+      params.put("EOPNTRIPCaster", val.toStdString());
+  });
+  addItem(ntrip_caster_btn);
+
+  // NTRIP Port
+  auto ntrip_port = new ParamSpinBoxControl(
+      "EOPNTRIPPort", tr("NTRIP Port"),
+      tr("TCP port of the NTRIP caster. Default: 2101."),
+      "", 1, 65535, 1, "");
+  addItem(ntrip_port);
+
+  // NTRIP Mountpoint
+  auto ntrip_mount_btn = new ButtonControl(
+      tr("NTRIP Mountpoint"),
+      tr("SET"),
+      tr("Mountpoint name on the NTRIP caster (e.g. NEAREST or MSM4)."));
+  QObject::connect(ntrip_mount_btn, &ButtonControl::clicked, [=]() {
+    const QString current = QString::fromStdString(params.get("EOPNTRIPMount"));
+    const QString val = InputDialog::getText(tr("NTRIP Mountpoint"), this,
+                                             tr("e.g. NEAREST or MSM4"),
+                                             false, -1, current);
+    if (!val.isNull())
+      params.put("EOPNTRIPMount", val.toStdString());
+  });
+  addItem(ntrip_mount_btn);
+}
+
 void EopPanel::add_device_toggles() {
   std::vector<std::tuple<QString, QString, QString>> toggle_defs{
       {
@@ -589,6 +651,7 @@ EopPanel::EopPanel(SettingsWindow *parent) : ListWidget(parent) {
   add_enhanced_perception_toggles();
   add_enhanced_controllers_section();
   add_car_adaptive_toggles();
+  add_gps_rtk_toggles();
   add_ui_toggles();
   add_device_toggles();
   add_recording_controls();
@@ -668,6 +731,10 @@ void EopPanel::updateStates() {
   fs_watch->addParam("EOPLCAGapEvalEnabled");
   fs_watch->addParam("EOPLCABSMEnabled");
   fs_watch->addParam("EOPREDEnabled");
+
+  // RTK GPS parameters
+  fs_watch->addParam("EOPRTKEnabled");
+  fs_watch->addParam("EOPNTRIPEnabled");
 }
 
 void EopPanel::expandToggleDescription(const QString &param) {

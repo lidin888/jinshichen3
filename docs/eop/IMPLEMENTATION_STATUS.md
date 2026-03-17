@@ -28,7 +28,7 @@
 | **VTSC-CAL** | N/A | N/A | N/A | ✅ | ✅ | **COMPLETE** |
 | **MSLC-ALERT** | N/A | ✅ | ⬜ | ✅ | ✅ | **COMPLETE** |
 | **GPS-RK3588** | ✅ | N/A | N/A | ✅ | ✅ | **COMPLETE** |
-| **GPS-RK3576** | ✅ | ✅ | ⬜ | ✅ | ⚠️ | **HAL READY** |
+| **GPS-RK3576** | ✅ | ✅ | ✅ | ✅ | ⚠️ | **HAL READY** |
 | **RKNN-DETECT** | N/A | N/A | N/A | ✅ | ✅ | **COMPLETE** |
 | **ELAT** | ✅ | ✅ | ✅ | ⬜ | ⬜ | **BLOCKED** |
 | **ELON** | ✅ | ✅ | ✅ | ⬜ | ⬜ | **BLOCKED** |
@@ -94,7 +94,8 @@
 | ✅ 10 | RK3588 GPS — basic NMEA parser | `common/hardware/rk3588/gps.py` | **FIXED 2026-03-18** |
 | ✅ 11 | RK3576 GPS HAL missing | `common/hardware/rk3576/gps.py` | **FIXED 2026-03-18** |
 | ✅ 12 | RKNN hardcoded to rk3588 | `rknn_runner.py` | **FIXED 2026-03-18** |
-| ⚠️ 13 | ZED-F9P baud negotiation (38400→115200) | `rk3576/gps.py open()` | **IN PROGRESS** |
+| ✅ 13 | ZED-F9P baud negotiation (38400→115200) | `rk3576/gps.py open()` | **FIXED 2026-03-18** |
+| ✅ 14 | RTK GPS params + UI missing | `params_keys.h`, `eop_panel.cc` | **FIXED 2026-03-18** |
 
 ---
 
@@ -203,8 +204,8 @@ defined in `rk3576/gps.py` but not yet sent on `open()`.
 
 | Task | File | Status |
 |------|------|--------|
-| Send `UBX_CFG_PRT_115200` at 38400 then reopen at 115200 | `rk3576/gps.py` | ⚠️ In progress |
-| Add `EOPRTKEnabled` param + UI toggle | `params_keys.h`, `eop_panel.cc` | ⬜ TODO |
+| Send `UBX_CFG_PRT_115200` at 38400 then reopen at 115200 | `rk3576/gps.py` | ✅ Done (commit 5f72ab93a) |
+| Add `EOPRTKEnabled` param + UI toggle | `params_keys.h`, `eop_panel.cc` | ✅ Done |
 | NTRIP client (feed RTCM to UART2) | `system/ubloxd/ntrip.py` | ⬜ TODO |
 
 ### ⏸️ Blocked: Enhanced Controllers (v2.0+)
