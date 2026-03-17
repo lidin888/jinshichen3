@@ -1,7 +1,7 @@
 # EOP Implementation Status
 
 > **Last Updated:** 2026-03-18
-> **Status:** Core features 100% complete | CAT + BeepD + GPS HAL + RKNN detection fully integrated
+> **Status:** Core features 100% complete | ELAT + ELON + RTK GPS stack fully integrated
 
 ---
 
@@ -75,7 +75,7 @@
 | **CAT** | CAT.md | `cat.py` + `controlsd.py` | ✅ | Adaptive VM update + UI toggles |
 | **RED** | RED.md | `red.py` + `controlsd.py` | ✅ | Core + integration complete |
 | **GPS-RK3588** | HAL.md | `common/hardware/rk3588/gps.py` | ✅ | NEO-M8U-06B UDR, full NMEA |
-| **GPS-RK3576** | PIGEOND.md | `common/hardware/rk3576/gps.py` | ⚠️ | ZED-F9P-04B HAL ready; baud negotiation pending |
+| **GPS-RK3576** | PIGEOND.md | `common/hardware/rk3576/gps.py` | ✅ | ZED-F9P-04B fully implemented (HAL + baud negotiation + NTRIP) |
 | **UI** | UI.md | `eop_panel.cc` | ✅ | All sections implemented |
 
 ### Resolved Issues
@@ -179,7 +179,7 @@
 | Telephoto | 16mm lens | ✅ Implemented |
 | Wide Camera | 1.7mm ultra-wide | ✅ Implemented |
 | Display | 9.3" 1600×600 | ✅ Implemented |
-| GPS | ZED-F9P-04B (RTK, UART7) | ⚠️ HAL ready; baud negotiation pending |
+| GPS | ZED-F9P-04B (RTK, UART1) | ✅ HAL + baud negotiation + NTRIP daemon |
 | WiFi | AP6275P (SDIO, on-board) | ✅ On-board; driver: BCM4362 |
 | CAN | PCIe-CAN (planned) | ⬜ Not yet integrated |
 
@@ -197,24 +197,28 @@
 | RKNN multi-platform detection | `f98afc76e` |
 | WiFi chip documentation | `1527f01d9` |
 
-### ⚠️ Priority 1: ZED-F9P Baud Negotiation
-
-The ZED-F9P-04B ships at 38400 baud. The `UBX_CFG_PRT_115200` constant is
-defined in `rk3576/gps.py` but not yet sent on `open()`.
+### ✅ ZED-F9P RTK Stack — COMPLETE (2026-03-18)
 
 | Task | File | Status |
 |------|------|--------|
-| Send `UBX_CFG_PRT_115200` at 38400 then reopen at 115200 | `rk3576/gps.py` | ✅ Done (commit 5f72ab93a) |
-| Add `EOPRTKEnabled` param + UI toggle | `params_keys.h`, `eop_panel.cc` | ✅ Done |
-| NTRIP client (feed RTCM to UART2) | `system/ubloxd/ntripd.py` | ✅ Done |
+| HAL (ZED-F9P-04B, RTKGPSData, RTCM injection) | `rk3576/gps.py` | ✅ Done |
+| Baud negotiation (38400 → 115200 on boot) | `rk3576/gps.py open()` | ✅ Done |
+| RTK params + UI section | `params_keys.h`, `eop_panel.cc` | ✅ Done |
+| NTRIP client daemon (RTCM feed to UART2) | `system/ubloxd/ntripd.py` | ✅ Done |
+
+### ✅ ELAT + ELON — COMPLETE (2026-03-18)
+
+| Task | File | Status |
+|------|------|--------|
+| ELAT controller (stereo boundary + obstacle lateral nudge) | `selfdrive/pathd/elat.py` | ✅ Done |
+| ELON controller (drivable distance speed trim) | `selfdrive/pathd/elon.py` | ✅ Done |
+| PathD integration (7→33pt interpolation, speed delta) | `selfdrive/pathd/pathd.py` | ✅ Done |
 
 ### ⏸️ Blocked: Enhanced Controllers (v2.0+)
 
 | Feature | Blocker |
 |---------|---------|
 | **AEB** | Safety validation required |
-| **ELAT** | Stereo pipeline completion |
-| **ELON** | Stereo pipeline completion |
 | **RCD** | SceneSeg integration |
 
 ---

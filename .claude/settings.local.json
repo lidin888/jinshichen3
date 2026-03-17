@@ -1,0 +1,24 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(find Y:/Qfiles/02_Database_Files/LubanCat -type f -name *)",
+      "Bash(find Y:/Qfiles/02_Database_Files/RPDZKJ -type f -name *)",
+      "Bash(find Y:/Qfiles/02_Database_Files/Quectel -type f -name *)",
+      "Bash(find Y:/Qfiles/02_Database_Files/RPDZKJ -type f \\\\\\(-name *.c -o -name *.h -o -name *.py -o -name *.sh -o -name *.dts -o -name *.dtsi \\\\\\))",
+      "Bash(find Y:/Qfiles/02_Database_Files/LubanCat/LubanCat_Rockchip_Series/1-Embedfire_Open_Books_Tutorials/Accompanying_Code -type f -name *.py)",
+      "Bash(find Y:/Qfiles/02_Database_Files/RPDZKJ/rp-rk3576 -type f \\\\\\(-name *.md -o -name *.txt -o -name README* \\\\\\))",
+      "Bash(grep -i \"\\\\.pdf$\")",
+      "Bash(find 'Y:/Qfiles/02_Database_Files/Dehong Camera' -type f -name *.pdf)",
+      "Bash(mkdir -p /tmp/bsp_extract)",
+      "Read(//tmp/**)",
+      "Bash(unzip -o \"Y:/Qfiles/02_Database_Files/LubanCat/EmbedFire[GNSS_GPS_NEO-6M]Module_Resources/ebf_module_gps_neo_6m_20211020.zip\" -d neo6m)",
+      "Bash(unzip -o Y:/Qfiles/02_Database_Files/LubanCat/EmbedFire[BeidouGPS_ATGM332D]Module_Resources/EmbedFireBeidouGPS_ATGM332D_20240926.zip -d atgm332d)",
+      "Bash(unzip -o \"Y:/Qfiles/02_Database_Files/LubanCat/EmbedFire[IMX415Camera]Module_Resources/EmbedFire[IMX415Camera]Module.zip\" -d /tmp/bsp_extract/imx415)",
+      "Bash(unzip -o \"Y:/Qfiles/02_Database_Files/LubanCat/LubanCat_Rockchip_Series/1-Embedfire_Open_Books_Tutorials/Accompanying_Code/EmbeddedAIApp_DevelopmentPractical_Guide/lubancat_ai_manual_code_20250918.zip\" -d /tmp/bsp_extract/lubancat_ai)",
+      "Bash(7z x:*)",
+      "Bash(apt list:*)",
+      "Bash(find /tmp/bsp_extract/neo6m -name gps*.c -o -name GPS*.c -o -name gps*.h -o -name GPS*.h -o -name nmea*.c -o -name NMEA*.c)",
+      "Bash(xargs cat:*)"
+    ]
+  }
+}

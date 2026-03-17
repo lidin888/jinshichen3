@@ -80,7 +80,7 @@ from openpilot.selfdrive.pathd.path_corridor_fusion import (
 )
 from openpilot.selfdrive.pathd.soc import SOC
 from openpilot.selfdrive.pathd.lane_change import evaluate_lane_change_gate
-from openpilot.selfdrive.pathd.elat import ELAT
+from openpilot.selfdrive.pathd.elat import ELAT, BOUNDARY_DISTANCES as ELAT_BOUNDARY_DISTANCES
 from openpilot.selfdrive.pathd.elon import ELON
 
 
@@ -1140,18 +1140,17 @@ class PathD:
       elat_7pts = self._elat.update(stereo_left, stereo_right,
                                     self._grid_tracks, ego_velocity)
       # Interpolate 7-point ELAT offsets onto 33-point trajectory
-      from openpilot.selfdrive.pathd.elat import BOUNDARY_DISTANCES as _BDIST
       for i in range(num_points):
         d = path_x[i] if i < len(path_x) else 0.0
         # Linear interpolation across the 7 boundary distances
-        if d <= _BDIST[0]:
+        if d <= ELAT_BOUNDARY_DISTANCES[0]:
           elat_adj = elat_7pts[0]
-        elif d >= _BDIST[-1]:
+        elif d >= ELAT_BOUNDARY_DISTANCES[-1]:
           elat_adj = elat_7pts[-1]
         else:
-          for j in range(len(_BDIST) - 1):
-            if _BDIST[j] <= d <= _BDIST[j + 1]:
-              t = (d - _BDIST[j]) / (_BDIST[j + 1] - _BDIST[j])
+          for j in range(len(ELAT_BOUNDARY_DISTANCES) - 1):
+            if ELAT_BOUNDARY_DISTANCES[j] <= d <= ELAT_BOUNDARY_DISTANCES[j + 1]:
+              t = (d - ELAT_BOUNDARY_DISTANCES[j]) / (ELAT_BOUNDARY_DISTANCES[j + 1] - ELAT_BOUNDARY_DISTANCES[j])
               elat_adj = elat_7pts[j] * (1 - t) + elat_7pts[j + 1] * t
               break
           else:

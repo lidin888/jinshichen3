@@ -160,17 +160,24 @@ class NTRIPClient:
     except OSError:
       pass
 
-  def recv_rtcm(self, timeout: float = 0.1) -> bytes:
-    """Non-blocking receive of RTCM data from caster."""
+  def recv_rtcm(self, timeout: float = 0.1) -> bytes | None:
+    """Non-blocking receive of RTCM data from caster.
+
+    Returns:
+      bytes  — RTCM data received (len > 0)
+      b""    — timeout, nothing received (not an error)
+      None   — socket closed or error (trigger reconnect)
+    """
     if self._sock is None:
       return b""
     rlist, _, _ = select.select([self._sock], [], [], timeout)
     if not rlist:
       return b""
     try:
-      return self._sock.recv(self.RECV_SIZE)
+      data = self._sock.recv(self.RECV_SIZE)
+      return data if data else None   # empty recv = peer closed gracefully
     except OSError:
-      return b""
+      return None                     # socket error = disconnected
 
   def close(self) -> None:
     if self._sock is not None:
@@ -336,17 +343,15 @@ class NTRIPd:
 
         # Receive RTCM and inject to ZED-F9P UART2
         rtcm = self._client.recv_rtcm()
-        if rtcm:
+        if rtcm:                   # bytes with data → inject
           if self._writer and self._writer.write(rtcm):
             self._bytes_injected += len(rtcm)
-        elif rtcm == b"":
-          pass  # timeout, nothing received
-        else:
-          # Empty bytes from recv means connection closed
+        elif rtcm is None:         # None → peer closed / socket error
           cloudlog.warning("NTRIPd: caster disconnected")
           self._disconnect()
           self._backoff = RECONNECT_MIN
           next_reconnect = time.monotonic() + self._backoff
+        # b"" (select timeout, no data) → do nothing
 
       rk.monitor_time()
 

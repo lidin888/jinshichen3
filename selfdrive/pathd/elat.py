@@ -22,8 +22,6 @@ Safety limits (design §3.5):
 """
 from __future__ import annotations
 
-import math
-
 # Distances matching stereoGround leftBoundary / rightBoundary indices
 BOUNDARY_DISTANCES = (0.0, 5.0, 10.0, 15.0, 20.0, 25.0, 30.0)
 
