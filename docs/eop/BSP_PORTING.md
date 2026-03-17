@@ -240,7 +240,9 @@ int RK_wifi_get_connect_state(RK_WIFI_INFO_Connection_s *info);
 
 **Status:** Not yet ported. Available for future use via Python `ctypes` or `subprocess wpa_cli` wrapper.
 
-**Portability assessment:** The library targets Rockchip Linux (both RK3588 and RK3576 share the same WiFi chipsets — RTL8821CE/RTL8822CE/RTL8852BE). A Python wrapper could replace the current Wi-Fi management in EOP10 if needed.
+**Portability assessment:** The `librkwifibt.so` framework is used on all RPDZKJ boards via `rkwifibt`. A Python `ctypes` or `subprocess wpa_supplicant` wrapper could manage WiFi from EOP10 if needed.
+
+> **Note (RPDZKJ sweep confirmed):** AP6275P is the WiFi chip on ALL RPDZKJ boards (RK3588S, RK3588S2, RK3576, PRO-RK3576X). RTL8821CE is specific to the LubanCat-5 BTB PCIe slot and is NOT present on any RPDZKJ board.
 
 ---
 
@@ -249,25 +251,58 @@ int RK_wifi_get_connect_state(RK_WIFI_INFO_Connection_s *info);
 ### 4.1 IMX415 (Wide + Stereo)
 
 **Source:** `EmbedFire[IMX415Camera]Module.zip` — hardware schematic PDFs only, no driver source.
+Datasheet confirmed at: `RPDZKJ/cdrom-rd-rk3588/03-Hardware_Documentation/Camera/IMX415-AAQR-C.PDF`
 
-**Status:** No driver code to port. Rockchip upstream kernel includes IMX415 support via MIPI CSI2 + ISP. EOP10's `v4l2d` handles capture at the V4L2 level — no HAL changes needed.
+**Status:** IMX415 is confirmed supported on RK3588, RV1103/1106, and RV1126B in the RPDZKJ SDK. Rockchip upstream kernel includes the ISP driver. EOP10's `v4l2d` handles capture at V4L2 level — no HAL changes needed.
 
 ### 4.2 GC4653 (Stereo Cameras)
 
-**Source:** LubanCat BSP documentation (not in extracted zips).
+**RPDZKJ sweep result:** GC4653 was NOT found in any RPDZKJ changelog, README, or DTS across all boards. The sensor may be LubanCat-specific.
 
-**Status:** GC4653 driver is in the Rockchip Linux kernel tree. Same approach — V4L2 capture handles it transparently.
+**Status:** GC4653 driver likely exists in the LubanCat RK3588 SDK. V4L2 capture handles it transparently.
+
+### 4.3 SC4336 / SC4336P (RK3576 cameras — confirmed)
+
+**RPDZKJ sweep result:** SC4336 and SC4336P are explicitly confirmed in the RK3576 SDK changelogs:
+- `feat: Add sc4336p IQ file` — ISP tuning file added for RK3576
+- Multiple DTS entries for SC4336 on pro-rk3576x board
+
+**Status:** Supported in `rk3576-linux-SDK-20251227`. IQ (Image Quality) tuning files are present in the SDK. No porting needed — handled by kernel ISP driver + EOP10 `v4l2d`.
+
+### 4.4 OX03C10 (RK3576 telephoto — status unknown)
+
+**RPDZKJ sweep result:** OX03C10 was NOT found in any accessible RPDZKJ file. May be in the SDK under a different name or require a separate IQ tuning file.
 
 ---
 
-## 5. What Remains Available (Not Yet Ported)
+## 5. CAN / SocketCAN
+
+**RPDZKJ sweep confirmed:** `socketcand` and `libsocketcan` are included as buildroot packages in the RK3588 Linux SDK. CAN FD driver fixes are present across multiple commits. A working test script exists:
+
+```bash
+# rp-rv1103/05-Tools/FunctionalTest/shell/rv1106/can/can.sh
+ip link set can0 up type can bitrate 1000000
+candump can0 &
+cansend can0 123#DEADBEEF
+```
+
+EOP10's `socketd` daemon already uses SocketCAN (`can0`, `can1`). The `libsocketcan` buildroot package provides userspace CAN control. No additional porting needed.
+
+**Developer guides available:**
+- `Rockchip_Develop_Guide_CAN_FD_CN.pdf` — CAN FD configuration
+- `Rockchip_Developer_Guide_Can_CN.pdf` — Standard CAN
+
+---
+
+## 6. What Remains Available (Not Yet Ported)
 
 | Item | Source | Effort | Priority |
 |------|--------|--------|----------|
 | WiFi management Python wrapper | `librkwifibt.so` C API | Medium | Low |
-| RK3576 kernel camera tuning (ISP3.0) | RPDZKJ Linux SDK | High | Medium |
-| LG290P NMEA config commands | Quectel AT commands | Low | Low |
-| UBX-CFG-RST (GPS cold start) | NEO-6M datasheet | Low | Low |
+| RK3576 camera ISP tuning (SC4336P) | RPDZKJ Linux SDK IQ files | Medium | Medium |
+| OX03C10 telephoto driver | Not found in DB — check SDK | Unknown | Medium |
+| ZED-F9P UBX configuration commands | u-blox integration guide (not in DB) | Low | Low |
+| UBX-CFG-RST (GPS cold start reset) | u-blox protocol spec | Low | Low |
 
 ---
 
@@ -276,7 +311,7 @@ int RK_wifi_get_connect_state(RK_WIFI_INFO_Connection_s *info);
 | File | Action | Reason |
 |------|--------|--------|
 | [`common/hardware/rk3588/gps.py`](../../common/hardware/rk3588/gps.py) | Modified | Full GGA+RMC+GSA+GSV NMEA parsing |
-| [`common/hardware/rk3576/gps.py`](../../common/hardware/rk3576/gps.py) | **Created** | RTK GPS HAL for Quectel LG290P |
+| [`common/hardware/rk3576/gps.py`](../../common/hardware/rk3576/gps.py) | **Created** | RTK GPS HAL for u-blox ZED-F9P-04B |
 | [`selfdrive/modeld/runners/rknn_runner.py`](../../selfdrive/modeld/runners/rknn_runner.py) | Modified | RK3576 + RK3588S2 platform detection |
 
 ---
