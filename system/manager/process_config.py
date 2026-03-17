@@ -52,6 +52,7 @@ procs = [
   PythonProcess("sensord", "system.sensord.sensord", only_onroad),
   PythonProcess("socketd", "system.socketd.socketd", always_run),
   PythonProcess("pigeond", "system.ubloxd.pigeond", always_run),
+  PythonProcess("ntripd", "system.ubloxd.ntripd", always_run),  # RK3576 RTK corrections
   PythonProcess("bluetoothd", "system.bluetoothd.bluetoothd", always_run),
   PythonProcess("navd", "system.navd.navd", always_run),
 

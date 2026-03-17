@@ -28,7 +28,7 @@
 | **VTSC-CAL** | N/A | N/A | N/A | ✅ | ✅ | **COMPLETE** |
 | **MSLC-ALERT** | N/A | ✅ | ⬜ | ✅ | ✅ | **COMPLETE** |
 | **GPS-RK3588** | ✅ | N/A | N/A | ✅ | ✅ | **COMPLETE** |
-| **GPS-RK3576** | ✅ | ✅ | ✅ | ✅ | ⚠️ | **HAL READY** |
+| **GPS-RK3576** | ✅ | ✅ | ✅ | ✅ | ✅ | **COMPLETE** |
 | **RKNN-DETECT** | N/A | N/A | N/A | ✅ | ✅ | **COMPLETE** |
 | **ELAT** | ✅ | ✅ | ✅ | ⬜ | ⬜ | **BLOCKED** |
 | **ELON** | ✅ | ✅ | ✅ | ⬜ | ⬜ | **BLOCKED** |
@@ -49,8 +49,8 @@
 | **Enhanced Controllers** | 4 | 0 | 0 | 4 |
 | **UI** | 1 | 1 | 0 | 0 |
 | **Hardware (RK3588)** | 4 | 4 | 0 | 0 |
-| **Hardware (RK3576)** | 5 | 4 | 1 | 0 |
-| **Total** | 41 | 36 | 1 | 4 |
+| **Hardware (RK3576)** | 5 | 5 | 0 | 0 |
+| **Total** | 41 | 37 | 0 | 4 |
 
 ---
 
@@ -206,7 +206,7 @@ defined in `rk3576/gps.py` but not yet sent on `open()`.
 |------|------|--------|
 | Send `UBX_CFG_PRT_115200` at 38400 then reopen at 115200 | `rk3576/gps.py` | ✅ Done (commit 5f72ab93a) |
 | Add `EOPRTKEnabled` param + UI toggle | `params_keys.h`, `eop_panel.cc` | ✅ Done |
-| NTRIP client (feed RTCM to UART2) | `system/ubloxd/ntrip.py` | ⬜ TODO |
+| NTRIP client (feed RTCM to UART2) | `system/ubloxd/ntripd.py` | ✅ Done |
 
 ### ⏸️ Blocked: Enhanced Controllers (v2.0+)
 

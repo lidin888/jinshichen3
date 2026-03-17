@@ -300,7 +300,7 @@ This document summarizes all documentation updates made to reflect the **ZED-F9P
 2. **Software Remaining**
    - ✅ `common/hardware/rk3576/gps.py` — HAL created (commit f98afc76e)
    - ⚠️ Baud negotiation: send `UBX_CFG_PRT_115200` at 38400 on `open()`, reopen at 115200
-   - ⬜ `system/ubloxd/ntrip.py` — NTRIP client to feed RTCM to UART2
+   - ✅ `system/ubloxd/ntripd.py` — NTRIP client created (NTRIPClient + RTCMWriter + NTRIPd daemon)
    - ⬜ Update `system/ubloxd/pigeond.py` for dual-platform support
 
 3. **Testing**
