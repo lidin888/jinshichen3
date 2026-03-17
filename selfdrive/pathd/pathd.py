@@ -80,6 +80,8 @@ from openpilot.selfdrive.pathd.path_corridor_fusion import (
 )
 from openpilot.selfdrive.pathd.soc import SOC
 from openpilot.selfdrive.pathd.lane_change import evaluate_lane_change_gate
+from openpilot.selfdrive.pathd.elat import ELAT
+from openpilot.selfdrive.pathd.elon import ELON
 
 
 # Longitudinal control parameters
@@ -620,6 +622,9 @@ class PathD:
 
     # Lateral offset controller for fast-closing objects
     self._soc_ctrl = SOC()
+    # EOP: ELAT / ELON — enhanced stereo lateral/longitudinal controllers
+    self._elat = ELAT()
+    self._elon = ELON()
 
     # Trajectory state for smoothing
     self.last_accel_adjustments = np.zeros(ModelConstants.IDX_N, dtype=np.float32)
@@ -1127,6 +1132,43 @@ class PathD:
     else:
       lateral_adjustments = [0.0] * num_points
 
+    # EOP: ELAT — stereo boundary + obstacle lateral nudge
+    self._elat.enabled = self.params.get_bool("EOPELATEnabled")
+    stereo_left  = getattr(self, '_stereo_left_boundary',  [])
+    stereo_right = getattr(self, '_stereo_right_boundary', [])
+    if self._elat.enabled and len(stereo_left) == 7 and len(stereo_right) == 7:
+      elat_7pts = self._elat.update(stereo_left, stereo_right,
+                                    self._grid_tracks, ego_velocity)
+      # Interpolate 7-point ELAT offsets onto 33-point trajectory
+      from openpilot.selfdrive.pathd.elat import BOUNDARY_DISTANCES as _BDIST
+      for i in range(num_points):
+        d = path_x[i] if i < len(path_x) else 0.0
+        # Linear interpolation across the 7 boundary distances
+        if d <= _BDIST[0]:
+          elat_adj = elat_7pts[0]
+        elif d >= _BDIST[-1]:
+          elat_adj = elat_7pts[-1]
+        else:
+          for j in range(len(_BDIST) - 1):
+            if _BDIST[j] <= d <= _BDIST[j + 1]:
+              t = (d - _BDIST[j]) / (_BDIST[j + 1] - _BDIST[j])
+              elat_adj = elat_7pts[j] * (1 - t) + elat_7pts[j + 1] * t
+              break
+          else:
+            elat_adj = 0.0
+        lateral_adjustments[i] = lateral_adjustments[i] + elat_adj
+
+    # EOP: ELON — stereo forward-distance speed trim
+    self._elon.enabled = self.params.get_bool("EOPELONEnabled")
+    elon_delta = self._elon.update(
+      self._drivable_limit_m,
+      self._occupancy_detected,
+      self._bike_hazard,
+      self._grid_tracks,
+      ego_velocity,
+      0.0,
+    ) if self._elon.enabled else 0.0
+
     # FIX Gap #10: Distance-dependent speed reduction (stronger near, weaker far)
     # Handle inf case (no braking needed)
     speed_adjustments = []
@@ -1152,6 +1194,11 @@ class PathD:
     else:
       # No braking needed (inf) - zero adjustment
       speed_adjustments = [0.0] * num_points
+
+    # EOP: ELON — blend stereo speed delta (uniform, same direction as existing reduction)
+    if elon_delta != 0.0:
+      for i in range(num_points):
+        speed_adjustments[i] += elon_delta / self.ACCEL_RESPONSE_TIME
 
     enhanced_traj.y = [path_y[i] + lateral_adjustments[i] for i in range(num_points)] if path_y else []
 

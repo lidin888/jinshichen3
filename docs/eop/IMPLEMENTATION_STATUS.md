@@ -30,8 +30,8 @@
 | **GPS-RK3588** | ✅ | N/A | N/A | ✅ | ✅ | **COMPLETE** |
 | **GPS-RK3576** | ✅ | ✅ | ✅ | ✅ | ✅ | **COMPLETE** |
 | **RKNN-DETECT** | N/A | N/A | N/A | ✅ | ✅ | **COMPLETE** |
-| **ELAT** | ✅ | ✅ | ✅ | ⬜ | ⬜ | **BLOCKED** |
-| **ELON** | ✅ | ✅ | ✅ | ⬜ | ⬜ | **BLOCKED** |
+| **ELAT** | ✅ | ✅ | ✅ | ✅ | ✅ | **COMPLETE** |
+| **ELON** | ✅ | ✅ | ✅ | ✅ | ✅ | **COMPLETE** |
 | **RCD** | ✅ | ⬜ | ⬜ | ⬜ | ⬜ | **BLOCKED** |
 | **AEB** | ✅ | ✅ | ✅ | ⬜ | ⬜ | **BLOCKED** |
 
@@ -46,11 +46,11 @@
 | **Core Daemons** | 12 | 12 | 0 | 0 |
 | **Enhanced Daemons** | 3 | 3 | 0 | 0 |
 | **Core Controllers** | 12 | 12 | 0 | 0 |
-| **Enhanced Controllers** | 4 | 0 | 0 | 4 |
+| **Enhanced Controllers** | 4 | 2 | 0 | 2 |
 | **UI** | 1 | 1 | 0 | 0 |
 | **Hardware (RK3588)** | 4 | 4 | 0 | 0 |
 | **Hardware (RK3576)** | 5 | 5 | 0 | 0 |
-| **Total** | 41 | 37 | 0 | 4 |
+| **Total** | 41 | 39 | 0 | 2 |
 
 ---
 
