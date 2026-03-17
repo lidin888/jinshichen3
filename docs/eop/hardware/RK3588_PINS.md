@@ -49,6 +49,20 @@ Follows the LubanCat-5 physical mapping.
 ## 5. CAN Controller Interfaces
 Managed via the `SocketD` bridge.
 
+## 6. WiFi/BLE (RTL8822CE PCIe)
+
+**Module:** Realtek RTL8822CE
+**Interface:** PCIe 1.1 x1
+**Driver:** `rtw88_8822ce` (WiFi) + `btrtl` (BT)
+
+| Function | GPIO | Notes |
+|----------|------|-------|
+| PCIe Reset | GPIO3_D1 | Active high |
+| WLAN_EN | GPIO0_C4 | Power enable |
+| BT_EN | GPIO0_C5 | BT power enable |
+
+**Note:** RK3576 uses AP6275P (SDIO) instead. See [WIFI_BLE_HARDWARE.md](WIFI_BLE_HARDWARE.md) for details.
+
 ## 7. Tracking Status
 
 | Requirement | Status | Note |

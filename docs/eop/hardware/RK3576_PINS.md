@@ -206,7 +206,29 @@ GPS_GPIO_BANK = 0              # GPIO0 for power/reset
 
 ---
 
-## 9. Power Supply Notes
+## 9. WiFi/BLE (AP6275P SDIO)
+
+**Module:** Ampak AP6275P (BCM43752)
+**Interface:** SDIO 3.0 + UART (BT HCI)
+**Driver:** `brcmfmac` (WiFi) + `btbcm` (BT)
+
+| Function | GPIO | Direction | Notes |
+|----------|------|-----------|-------|
+| **WIFI_REG_ON** | GPIO0_C7 | Output | WiFi power enable |
+| **WIFI_HOST_WAKE** | GPIO0_A0 | Input | WiFi → Host IRQ |
+| **BT_REG_ON** | GPIO0_C6 | Output | BT power enable |
+| **BT_WAKE** | GPIO0_C5 | Output | Host → BT wake |
+| **BT_HOST_WAKE** | GPIO0_C4 | Input | BT → Host wake |
+| **BT_UART_TX** | GPIO3_A0 (UART2) | Output | HCI TX |
+| **BT_UART_RX** | GPIO3_A1 (UART2) | Input | HCI RX |
+| **BT_UART_CTS** | GPIO3_A2 (UART2) | Input | Flow control |
+| **BT_UART_RTS** | GPIO3_A3 (UART2) | Output | Flow control |
+
+**Note:** Different from RK3588 which uses RTL8822CE (PCIe). See [WIFI_BLE_HARDWARE.md](WIFI_BLE_HARDWARE.md) for details.
+
+---
+
+## 10. Power Supply Notes
 
 | Component | Voltage | Current | Notes |
 |-----------|---------|---------|-------|
@@ -221,7 +243,7 @@ GPS_GPIO_BANK = 0              # GPIO0 for power/reset
 
 ---
 
-## 10. Tracking Status
+## 11. Tracking Status
 
 | Requirement | Status | Note |
 |-------------|--------|------|
@@ -234,11 +256,13 @@ GPS_GPIO_BANK = 0              # GPIO0 for power/reset
 | CAN Nodes | ✅ Done | `can0`, `can1` via SocketCAN |
 | PWM Fan | ✅ Done | GPIO0_B7 for cooling |
 | Active Antenna Bias-T | 🏗️ Design | 3.3V LNA power |
+| **WiFi/BLE (AP6275P)** | ✅ Rongpin BSP | SDIO + UART2, driver example available |
 
 ---
 
-## 11. Document References
+## 12. Document References
 
 - [PIGEOND.md](../daemons/core/PIGEOND.md) - GPS daemon documentation
 - [RK3576_PLATFORM.md](RK3576_PLATFORM.md) - 5-camera platform design
 - [RK3576_UBUNTU_STANDARD.md](RK3576_UBUNTU_STANDARD.md) - Ubuntu BSP differences
+- [WIFI_BLE_HARDWARE.md](WIFI_BLE_HARDWARE.md) - WiFi/BLE hardware comparison
