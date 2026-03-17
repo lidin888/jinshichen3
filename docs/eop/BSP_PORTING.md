@@ -198,6 +198,16 @@ No changes needed to the core inference loop — already matches LubanCat exampl
 
 ## 3. WiFi Management
 
+### 3.0 WiFi Chip Assignment
+
+| Platform | Module | Interface | Standard | Status |
+|----------|--------|-----------|----------|--------|
+| RK3588 (LubanCat-5 BTB) | **RTL8821CE** | PCIe | 802.11ac (WiFi 5), 2×2 | Realtek driver in kernel |
+| RK3576 (RPDZKJ RongPin) | **AP6275P** | SDIO | 802.11ax (WiFi 6), Broadcom BCM4362 | On-board, included in RPDZKJ SDK |
+
+- **RTL8821CE**: Realtek PCIe card inserted into the LubanCat-5 BTB M.2/PCIe slot. Datasheet: `Y:/Qfiles/02_Database_Files/LubanCat/Wireless_Network_Card/LCL-RTL8821CE DATASHEET.pdf`
+- **AP6275P**: Broadcom BCM4362 + BCM43012 combo (WiFi 6 + BT 5.2), soldered on the RPDZKJ RongPin demo board. Driver included in `rp-rk3576-linux-SDK-20251227.tar.gz`.
+
 ### 3.1 RKWIFIBT C Library API
 
 **Source:** `Latest WIFI interface description.txt` (from RKWIFIBT_APP_V1.1 package, 7z archive — not extracted due to missing tool).

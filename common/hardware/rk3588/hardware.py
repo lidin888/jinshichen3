@@ -557,7 +557,8 @@ class RK3588Hardware(HardwareBase):
       'vpu_available': False,
       'cpu_cores': {'a55': 4, 'a76': 4},
       'memory_gb': self._detect_memory_size(),
-      'pcie_available': 'RK3588S' not in self.device_variant,  # RK3588 has PCIe, RK3588S doesn't
+      'pcie_available': 'RK3588S' not in self.device_variant,  # RK3588 has PCIe, RK3588S/S2 doesn't
+      # WiFi: RTL8821CE via PCIe (LubanCat-5 BTB) — 802.11ac 2×2, Realtek PCIe card
     }
 
     # Check NPU availability

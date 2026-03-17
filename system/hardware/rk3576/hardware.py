@@ -444,6 +444,7 @@ class RK3576Hardware(HardwareBase):
       'cpu_cores': {'a53': 4, 'a72': 4},  # RK3576 uses A72 (not A76)
       'memory_gb': self._detect_memory_size(),
       'pcie_available': True,  # RK3576 has PCIe
+      # WiFi: AP6275P on-board (RPDZKJ RongPin demo board) — Broadcom BCM4362, WiFi 6 (802.11ax), SDIO
       'telephoto_available': True,  # Premium feature
     }
 
