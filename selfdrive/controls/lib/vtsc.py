@@ -9,7 +9,9 @@ Operates in the 0-250m range using modelV2 path data.
 
 import numpy as np
 from enum import Enum
+from openpilot.common.filter_simple import FirstOrderFilter
 from openpilot.common.params import Params
+from openpilot.common.realtime import DT_MDL
 
 
 class VTSCState(Enum):
@@ -30,6 +32,15 @@ ENABLED_LAT_ACC_TH = 1.1  # m/s² - Return to enabled from leaving
 MIN_VELOCITY = 5.0  # m/s - Minimum speed for VTSC to operate
 CURVATURE_RANGE = (0.001, 0.1)  # 1/m - Valid curvature range
 
+# Self-calibration constants
+CAL_FILTER_TC       = 300.0   # 5-min time constant for slow learning
+CAL_MIN_SAMPLES     = 50      # samples before calibrated value is trusted
+CAL_DEFAULT_LAT_ACC = 1.8     # m/s² — initial (and fallback) target
+CAL_MIN_LAT_ACC     = 1.2     # m/s² — safety floor
+CAL_MAX_LAT_ACC     = 2.5     # m/s² — comfort ceiling
+CAL_PARAM_KEY       = "EOPTSCTargetLatAccel"
+CAL_WRITE_EVERY_S   = 30.0    # write to Params at most every 30 s
+
 
 class VTSC:
   """
@@ -45,6 +56,12 @@ class VTSC:
     self.max_pred_lat_acc = 0.0
     self.current_lat_acc = 0.0
     self.v_target = 0.0
+
+    # Self-calibration: learn comfortable lat accel from actual turning behaviour
+    seed = self._load_cal_seed()
+    self._cal_filter   = FirstOrderFilter(seed, CAL_FILTER_TC, DT_MDL)
+    self._cal_samples  = 0
+    self._cal_last_write = 0.0
     
   def _calculate_lateral_acceleration(self, v_ego, model_v2):
     """
@@ -162,6 +179,37 @@ class VTSC:
     
     return v_target
   
+  def _load_cal_seed(self) -> float:
+    """Read the last saved target lat accel from Params."""
+    try:
+      val = self.params.get(CAL_PARAM_KEY)
+      if val:
+        return float(min(max(float(val), CAL_MIN_LAT_ACC), CAL_MAX_LAT_ACC))
+    except Exception:
+      pass
+    return CAL_DEFAULT_LAT_ACC
+
+  def _calibrate(self, observed_lat_acc: float):
+    """
+    Feed the self-calibration filter with the peak lateral accel the driver
+    accepted without disengaging.  After CAL_MIN_SAMPLES ticks in a turning
+    state we trust the result and persist it.
+    """
+    import time
+    if observed_lat_acc < 0.5:
+      return
+
+    # Clamp and update slow filter
+    clamped = min(max(observed_lat_acc, CAL_MIN_LAT_ACC), CAL_MAX_LAT_ACC)
+    self._cal_filter.update(clamped)
+    self._cal_samples += 1
+
+    if self._cal_samples >= CAL_MIN_SAMPLES:
+      now = time.monotonic()
+      if now - self._cal_last_write > CAL_WRITE_EVERY_S:
+        self.params.put_nonblocking(CAL_PARAM_KEY, str(round(self._cal_filter.x, 3)))
+        self._cal_last_write = now
+
   def update(self, v_ego, model_v2):
     """
     Update VTSC and return speed limit.
@@ -178,22 +226,27 @@ class VTSC:
     # Check if VTSC is enabled
     enabled = self.params.get_bool("EOPVTSCEnabled")
     
-    # Get comfort threshold from params (default 1.8 m/s²)
-    try:
-      a_comfort = float(self.params.get("EOPTSCTargetLatAccel") or 1.8)
-    except (ValueError, TypeError):
-      a_comfort = 1.8
-    
+    # Use calibrated threshold; fall back to saved/default if not yet calibrated
+    if self._cal_samples >= CAL_MIN_SAMPLES:
+      a_comfort = min(max(self._cal_filter.x, CAL_MIN_LAT_ACC), CAL_MAX_LAT_ACC)
+    else:
+      try:
+        a_comfort = float(self.params.get("EOPTSCTargetLatAccel") or CAL_DEFAULT_LAT_ACC)
+      except (ValueError, TypeError):
+        a_comfort = CAL_DEFAULT_LAT_ACC
+
     # Calculate lateral accelerations
     self._calculate_lateral_acceleration(v_ego, model_v2)
-    
+
     # Update state machine
     self._update_state_machine(enabled, v_ego)
-    
+
     # Calculate speed target if in entering or turning state
     if self.state in (VTSCState.entering, VTSCState.turning):
       self.v_target = self._calculate_speed_target(v_ego, a_comfort)
+      # Feed calibration with observed peak lat accel while actively turning
+      self._calibrate(self.current_lat_acc)
     else:
       self.v_target = None
-    
+
     return self.v_target, self.state

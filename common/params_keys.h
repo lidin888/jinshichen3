@@ -163,6 +163,7 @@ inline static std::unordered_map<std::string, ParamKeyAttributes> keys = {
     {"EOPVTSCEnabled", {PERSISTENT, BOOL, "0"}},
     {"EOPMTSCEnabled", {PERSISTENT, BOOL, "0"}},
     {"EOPMSLCEnabled", {PERSISTENT, BOOL, "0"}},
+    {"EOPMSLCAlert", {CLEAR_ON_MANAGER_START, STRING, ""}},
     {"EOPMSLCOffsetPercent", {PERSISTENT, INT, "0"}},
     {"EOPMSLCOffsetFixed", {PERSISTENT, INT, "0"}},
     {"EOPTSCTargetLatAccel", {PERSISTENT, FLOAT, "1.8"}},
@@ -225,6 +226,12 @@ inline static std::unordered_map<std::string, ParamKeyAttributes> keys = {
     {"TripB_StartDistance", {PERSISTENT, FLOAT, "0.0"}},
     {"TripB_StartTime", {PERSISTENT, FLOAT, "0.0"}},
     {"TripMode", {PERSISTENT, INT, "0"}},
+
+    // CAT - Car Adaptive Tuning
+    {"EOPCATEnabled", {PERSISTENT, BOOL, "0"}},
+    {"EOPCATManualSREnabled", {PERSISTENT, BOOL, "0"}},
+    {"EOPCATManualSR", {PERSISTENT, FLOAT, "0.0"}},
+    {"EOPCATPersist", {PERSISTENT, STRING, ""}},
 
     // BLE / OBD2
     {"EOPBluetoothCANInterface", {PERSISTENT, STRING, "can0"}},

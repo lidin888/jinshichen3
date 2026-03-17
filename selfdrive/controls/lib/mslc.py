@@ -9,6 +9,7 @@ Reference: FrogPilot speed_limit_controller.py
 
 from openpilot.common.params import Params
 from openpilot.common.realtime import DT_MDL
+from openpilot.common.swaglog import cloudlog
 
 
 class MSLC:
@@ -28,6 +29,9 @@ class MSLC:
   LOOKAHEAD_DISTANCE = 500  # meters
   OVERRIDE_TIMEOUT = 10.0  # seconds
   TRANSITION_DISTANCE = 300  # meters for gradual speed changes
+
+  # Alert: minimum km/h change to surface a speed-limit-change notification
+  ALERT_CHANGE_THRESHOLD_KMH = 10
   
   def __init__(self):
     self.params = Params()
@@ -43,6 +47,10 @@ class MSLC:
     self.target_speed = None
     self.override_time = 0.0
     self.frame = 0
+
+    # Alert tracking
+    self._prev_limit: int | None = None
+    self._alert_text: str = ""
     
     self._update_params()
   
@@ -176,6 +184,15 @@ class MSLC:
       
     self.current_limit = current_limit
     self.state = self.STATE_ACTIVE
+
+    # Surface a speed-limit-change alert when the limit changes meaningfully
+    if (self._prev_limit is not None
+        and abs(current_limit - self._prev_limit) >= self.ALERT_CHANGE_THRESHOLD_KMH):
+      direction = "▼" if current_limit < self._prev_limit else "▲"
+      self._alert_text = f"Speed limit {direction} {current_limit} km/h"
+      self.params.put_nonblocking("EOPMSLCAlert", self._alert_text)
+      cloudlog.info(f"MSLC: {self._alert_text}")
+    self._prev_limit = current_limit
     
     # Calculate target
     v_ego_kmh = v_ego * 3.6

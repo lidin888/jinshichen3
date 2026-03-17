@@ -57,8 +57,12 @@ procs = [
 
   # UI and Sound
   NativeProcess("ui", "selfdrive/ui", ["./ui"], always_run, watchdog_max_dt=5),
+  PythonProcess("beepd", "system.beepd.beepd", always_run),
   PythonProcess("soundd", "selfdrive.ui.soundd", only_onroad),
   PythonProcess("feedbackd", "selfdrive.ui.feedback.feedbackd", only_onroad),
+
+  # Map and Navigation
+  PythonProcess("mapd", "system.mapd.mapd", always_run),
 
   # ADAS Pipeline
   PythonProcess("modeld", "selfdrive.modeld.modeld", only_onroad),
