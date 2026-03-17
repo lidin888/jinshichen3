@@ -6,18 +6,55 @@
 
 ---
 
-## Database Sweep Summary
+## Database Inventory (`Y:/Qfiles/02_Database_Files`)
 
-| Source | Archive | Contents | Portability |
-|--------|---------|----------|-------------|
-| LubanCat BSP | `ebf_module_gps_neo_6m_20211020.zip` | C GPS driver + nmealib-0.5.3 | ✅ NMEA patterns ported |
-| LubanCat BSP | `EmbedFireBeidouGPS_ATGM332D_20240926.zip` | BeiDou GPS driver + nmealib | ✅ Same nmealib confirmed |
-| LubanCat BSP | `EmbedFire[IMX415Camera]Module.zip` | Schematic PDFs only | ❌ Hardware ref only |
-| LubanCat BSP | `lubancat_ai_manual_code_20250918.zip` | Full RKNN Python inference examples | ✅ Pattern confirmed |
-| RPDZKJ RongPin | `RP-RK3576-B_V12 Schematic Diagram.pdf` | RK3576 board hardware ref | ✅ GPS/UART pins identified |
-| RPDZKJ RongPin | Linux SDK (8.4 GB) | Full RK3576 kernel + drivers | ⏳ Not extracted (size) |
-| RPDZKJ RongPin | `RKWIFIBT_APP_V1.1.7z` | WiFi C library API | ✅ API documented (7z) |
-| Quectel | LG290P datasheet | RTK GNSS module specs | ✅ RTK HAL created |
+Total database size: **~600 GB** across 44 vendor folders.
+
+### LubanCat BSP (223 GB)
+
+| Resource | Path | Size/Type | Status |
+|----------|------|-----------|--------|
+| NEO-6M GPS BSP | `EmbedFire[GNSS_GPS_NEO-6M]Module_Resources/` | ZIP | ✅ nmealib-0.5.3 extracted, NMEA patterns ported |
+| BeiDou ATGM332D GPS BSP | `EmbedFire[BeidouGPS_ATGM332D]Module_Resources/` | ZIP | ✅ Same nmealib confirmed |
+| GC4653 Camera | `EmbedFire[GC4653Camera]Module_Resources/` | PDFs only | ❌ No driver source |
+| IMX415 Camera | `EmbedFire[IMX415Camera]Module_Resources/` | ZIP (PDFs) | ❌ No driver source |
+| LubanCat AI manual | (ZIP) | Python RKNN examples | ✅ RKNNLite pattern confirmed |
+| RTL8821CE datasheet | `Wireless_Network_Card/` | PDF | 📖 Reference |
+| RTL8822CE datasheet | `Wireless_Network_Card/` | PDF | 📖 Reference |
+| RTL8852BE datasheet | `Wireless_Network_Card/RTL8852BE/` | PDFs | 📖 Reference |
+| **RK3576 TRM Part 1 & 2** | `5-RockChip_Official_Docs/RK3576/` | PDF | 📖 Register-level reference |
+| RK3576 Datasheet | `5-RockChip_Official_Docs/RK3576/` | PDF | 📖 Reference |
+| CAN developer guide | `5-RockChip_Official_Docs/Common/CAN/` | PDF | 📖 CAN + CAN FD |
+| **UART developer guide (EN)** | `5-RockChip_Official_Docs/Common/UART/` | PDF | 📖 UART config for GPS |
+| Camera developer guide | `5-RockChip_Official_Docs/Linux/Camera/` | PDF | 📖 Reference |
+| WiFiBT developer guide | `5-RockChip_Official_Docs/Linux/Wifibt/` | PDF | 📖 Reference |
+| ISP developer guide | `5-RockChip_Official_Docs/Common/ISP/` | PDF | 📖 ISP21/ISP30/ISP32-lite |
+| LubanCat RK3588 Linux SDK | `8-SDK_Source_and_VMs/LubanCat_Linux_SDK/` | 8-14 GB tgz | ⏳ Not extracted (git bundle) |
+
+### RPDZKJ RongPin (371 GB)
+
+| Resource | Path | Size/Type | Status |
+|----------|------|-----------|--------|
+| **RK3576 Linux SDK** | `rp-rk3576/01-SDK/Linux/rk3576-linux-SDK-20251227.tar.gz` | 8.4 GB git bundle | ⏳ Not extracted |
+| **RK3576 Hardware Design Manual V10** | `rp-rk3576/03-Hardware documentation/` | PDF | 📖 Reference |
+| **RK3576 V12 Hardware Reference Design** | `rp-rk3576/03-Hardware documentation/RP-RK3576-V12 Hardware Reference Design/` | RAR | ⏳ RAR (no tool) |
+| RK3576 Software docs (EN) | `rp-rk3576/02-Software documentation/Original documents/en/` | PDFs | 📖 UART, ISP32-lite, Camera, WiFiBT |
+| RK3576 DeviceTest-Qt demo | `rp-rk3576/01-SDK/demo/linux/DeviceTest-Qt.rar` | RAR | ⏳ RAR (no tool) |
+| **RK3588S2 Linux SDK** | `cdrom-rp-rk3588s2/01-SDK/Linux/` | git bundle | ⏳ Not extracted |
+| RK3588 Linux SDK | `cdrom-rd-rk3588/01-SDK/Linux/rk-linux5.10-SDK-20260122.tar.gz` | 14 GB git bundle | ⏳ Not extracted |
+
+### Quectel GNSS Modules
+
+| Resource | Path | Status |
+|----------|------|--------|
+| **LG290P GNSS Protocol Specification V1.0** | `Quectel/LG290P/` | 📖 Full NMEA + proprietary sentences |
+| **LG290P RTK Application Note V1.0** | `Quectel/LG290P/` | 📖 NTRIP flow, RTCM injection |
+| LG290P Hardware Design V1.1 | `Quectel/LG290P/` | 📖 Pinout reference |
+| LG290P Base Station Mode App Note | `Quectel/LG290P/` | 📖 Base station setup |
+| EC25 (LTE modem) | `Quectel/EC25/` | ❌ Not relevant |
+| FC80A | `Quectel/FC80A/` | ❌ Not relevant |
+
+> **Note:** Database has Quectel LG290P documentation. EOP10 RK3576 platform uses u-blox ZED-F9P-04B (per hardware spec). RTK protocol flow (RTCM3.3, NTRIP) is identical between the two modules — LG290P RTK App Note is directly applicable as reference.
 
 ---
 
