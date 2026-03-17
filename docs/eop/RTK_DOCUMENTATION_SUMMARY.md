@@ -264,14 +264,15 @@ This document summarizes all documentation updates made to reflect the **ZED-F9P
 | Baud negotiation 38400→115200 | ✅ Final | PIGEOND.md |
 | Dual-threshold for RTK/standard | ✅ Final | RTK_IMPACT_ON_MAPD_NAVD.md |
 
-### Ready for Implementation
+### Implementation Status
 
-| Component | Specification | Code Location |
-|-----------|--------------|---------------|
-| ZED-F9P HAL | Complete | `common/hardware/rk3576/gps.py` |
-| EC25 NTRIP Client | Complete | `system/ubloxd/ec25_ntrip.py` |
-| MAPD RTK Support | Complete | `system/mapd/mapd.py` updates |
-| NAVD RTK Support | Complete | `system/navd/navd.py` updates |
+| Component | Specification | Code Location | Status |
+|-----------|--------------|---------------|--------|
+| ZED-F9P HAL | Complete | `common/hardware/rk3576/gps.py` | ✅ **DONE** (commit f98afc76e) |
+| Baud negotiation (38400→115200) | UBX-CFG-PRT | `rk3576/gps.py open()` | ⚠️ **In progress** |
+| EC25 NTRIP Client | RTCM injection | `system/ubloxd/ntrip.py` | ⬜ TODO |
+| MAPD RTK Support | Lane-level matching | `system/mapd/mapd.py` | ⬜ TODO |
+| NAVD RTK Support | 2m validation | `system/navd/navd.py` | ⬜ TODO |
 
 ---
 
@@ -296,14 +297,15 @@ This document summarizes all documentation updates made to reflect the **ZED-F9P
    - Active L1/L2 antennas
    - EC25 modems with data plans
 
-2. **Software Implementation**
-   - Implement `common/hardware/rk3576/gps.py`
-   - Implement `system/ubloxd/ec25_ntrip.py`
-   - Update `system/ubloxd/pigeond.py` for dual-platform
+2. **Software Remaining**
+   - ✅ `common/hardware/rk3576/gps.py` — HAL created (commit f98afc76e)
+   - ⚠️ Baud negotiation: send `UBX_CFG_PRT_115200` at 38400 on `open()`, reopen at 115200
+   - ⬜ `system/ubloxd/ntrip.py` — NTRIP client to feed RTCM to UART2
+   - ⬜ Update `system/ubloxd/pigeond.py` for dual-platform support
 
 3. **Testing**
-   - Baud rate negotiation
-   - NTRIP connection
+   - Baud rate negotiation (38400 → 115200)
+   - NTRIP connection to caster
    - RTK fixed mode achievement
    - MAPD/NAVD accuracy validation
 

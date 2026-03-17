@@ -11,10 +11,18 @@ ZED-F9P-04B key specs:
   - RTK Float accuracy:  ~50 cm (acquiring convergence)
   - No-RTK accuracy:     2.5 m CEP
   - Update rate:         up to 20 Hz navigation, 25 Hz RTK
-  - Serial baud default: 38400 (usually configured to 115200 on boot)
+  - Serial baud factory: 38400 → configured to 115200 on first open
   - Protocol:            NMEA 0183 + UBX (u-blox proprietary binary)
   - RTCM input:          RTCM 3.3 for rover corrections
   - Moving base support: Yes (for heading applications)
+
+Baud negotiation on open():
+  1. Open port at 38400 (factory baud)
+  2. Send UBX-CFG-PRT to switch module to 115200
+  3. Wait 100 ms for module to apply the change
+  4. Reopen port at 115200 (operating baud)
+  If the port opens at 115200 directly and receives valid NMEA, step 1–2
+  are skipped (module was already configured by a previous boot).
 
 RTK correction modes:
   - Rover: receives RTCM3.3 from NTRIP caster or local base station
@@ -28,14 +36,17 @@ Hardware connections (RPDZKJ RK3576-B V12):
 Usage:
   from openpilot.common.hardware.rk3576.gps import RTKGPSReader
   gps = RTKGPSReader()
-  gps.open()
-  data = gps.read()          # RTKGPSData with rtk_fixed / rtk_float
+  gps.open()            # baud negotiation happens here
+  data = gps.read()     # RTKGPSData with rtk_fixed / rtk_float
   gps.inject_correction(rtcm_bytes)  # feed RTCM from NTRIP
 """
 
 from __future__ import annotations
 
+import time
 from dataclasses import dataclass
+
+import serial
 
 from openpilot.common.hardware.rk3588.gps import GPSReader, GPSUartConfig
 from openpilot.common.hardware.hal.gps import GPSData, GPSFixType, GPSInfo, GPSSystem
@@ -102,12 +113,63 @@ class RTKGPSReader(GPSReader):
     - GPSInfo advertising full multi-band dual-frequency RTK capability
   """
 
+  _F9P_FACTORY_BAUD = 38400  # ZED-F9P ships at this baud
+
   def __init__(self, hardware=None):
     super().__init__(hardware)
     # Override UART config for ZED-F9P-04B
     self._uart_cfg = F9P_UART_CFG
     # Replace base GPSData state with RTK-extended state
     self._gps_state = RTKGPSData()
+
+  # ========================================================================
+  # Baud Negotiation
+  # ========================================================================
+
+  def _negotiate_baud(self) -> None:
+    """Raise ZED-F9P from factory 38400 baud to 115200 if needed.
+
+    Strategy:
+      1. Open at 115200 and try to read an NMEA sentence (100 ms timeout).
+         If we get a '$'-prefixed line the module is already at 115200 — done.
+      2. Otherwise open at 38400, send UBX-CFG-PRT to switch to 115200,
+         close, wait 100 ms, then reopen at 115200.
+    """
+    port = self._uart_cfg.gps_port
+
+    # Step 1 — probe at 115200
+    try:
+      probe = serial.Serial(port, F9P_BAUD, timeout=0.1)
+      line = probe.readline().decode('ascii', errors='ignore')
+      probe.close()
+      if line.startswith('$'):
+        return  # Already at 115200
+    except (serial.SerialException, OSError):
+      pass
+
+    # Step 2 — send UBX-CFG-PRT at factory baud then reopen at 115200
+    try:
+      factory = serial.Serial(port, self._F9P_FACTORY_BAUD, timeout=0.5)
+      factory.write(UBX_CFG_PRT_115200)
+      factory.flush()
+      factory.close()
+      time.sleep(0.1)  # module needs ~50-100 ms to apply the change
+    except (serial.SerialException, OSError):
+      pass  # Already at 115200 or port unavailable — open() will catch it
+
+  # ========================================================================
+  # Override open() / initialize() to negotiate baud first
+  # ========================================================================
+
+  def open(self) -> None:
+    """Open GPS serial port, negotiating baud from 38400 to 115200 if needed."""
+    self._negotiate_baud()
+    super().open()
+
+  def initialize(self) -> None:
+    """Initialize GPS subsystem (HAL path), negotiating baud first."""
+    self._negotiate_baud()
+    super().initialize()
 
   def get_info(self) -> GPSInfo:
     """ZED-F9P-04B — dual-frequency multi-band RTK GNSS."""
