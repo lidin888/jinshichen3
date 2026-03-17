@@ -17,6 +17,7 @@ from openpilot.selfdrive.controls.lib.latcontrol_pid import LatControlPID
 from openpilot.selfdrive.controls.lib.latcontrol_angle import LatControlAngle, STEER_ANGLE_SATURATION_THRESHOLD
 from openpilot.selfdrive.controls.lib.latcontrol_torque import LatControlTorque
 from openpilot.selfdrive.controls.lib.longcontrol import LongControl
+from openpilot.selfdrive.controls.lib.cat import CAT
 from openpilot.selfdrive.controls.lib.dlat import DLAT
 from openpilot.selfdrive.controls.lib.red import RED
 from openpilot.selfdrive.locationd.helpers import PoseCalibrator, Pose
@@ -53,6 +54,9 @@ class Controls:
     self.LoC = LongControl(self.CP)
     self.VM = VehicleModel(self.CP)
     
+    # EOP: CAT (Car Adaptive Tuning) — smoothed steer ratio / stiffness learning
+    self.cat = CAT(self.CP)
+
     # EOP: DLAT (Dynamic Lateral Profile)
     self.dlat = DLAT()
 
@@ -78,10 +82,15 @@ class Controls:
   def state_control(self):
     CS = self.sm['carState']
 
-    # Update VehicleModel
+    # Update VehicleModel — apply CAT corrections if confident
     lp = self.sm['liveParameters']
-    x = max(lp.stiffnessFactor, 0.1)
-    sr = max(lp.steerRatio, 0.1)
+    cat_status = self.cat.update(self.sm)
+    if cat_status.adaptive:
+      x  = max(cat_status.stiffness_factor, 0.1)
+      sr = max(cat_status.steer_ratio, 0.1)
+    else:
+      x  = max(lp.stiffnessFactor, 0.1)
+      sr = max(lp.steerRatio, 0.1)
     self.VM.update_params(x, sr)
 
     steer_angle_without_offset = math.radians(CS.steeringAngleDeg - lp.angleOffsetDeg)

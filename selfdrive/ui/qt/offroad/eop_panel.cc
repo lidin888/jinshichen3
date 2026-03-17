@@ -458,6 +458,36 @@ void EopPanel::add_ui_toggles() {
   }
 }
 
+void EopPanel::add_car_adaptive_toggles() {
+  addItem(new LabelControl(tr("🔧 Car Adaptive Tuning (CAT)"),
+                           tr("Learns and corrects steer ratio and stiffness from real driving data.")));
+
+  auto cat_toggle = new ParamControl(
+      "EOPCATEnabled",
+      tr("Enable Car Adaptive Tuning"),
+      tr("CAT observes liveParameters while driving and applies a smoothed steer "
+         "ratio / stiffness correction. Confidence builds after ~30 valid samples "
+         "(speed > 18 km/h, steering angle < 45°). Persist across reboots after 60 samples."),
+      "", this);
+  addItem(cat_toggle);
+  toggles["EOPCATEnabled"] = cat_toggle;
+
+  auto cat_manual_sr_toggle = new ParamControl(
+      "EOPCATManualSREnabled",
+      tr("Use Manual Steer Ratio Override"),
+      tr("Disables adaptive learning and uses the fixed value below. "
+         "Useful for vehicles where the learned ratio is unstable."),
+      "", this);
+  addItem(cat_manual_sr_toggle);
+  toggles["EOPCATManualSREnabled"] = cat_manual_sr_toggle;
+
+  auto cat_manual_sr_value = new ParamDoubleSpinBoxControl(
+      "EOPCATManualSR", tr("Manual Steer Ratio"),
+      tr("Fixed steer ratio applied when 'Use Manual Steer Ratio Override' is enabled."),
+      "", 5.0, 30.0, 0.1, " SR");
+  addItem(cat_manual_sr_value);
+}
+
 void EopPanel::add_recording_controls() {
   auto ensure_param = [&](const std::string &key, const std::string &val) {
     if (params.get(key).empty()) {
@@ -558,6 +588,7 @@ EopPanel::EopPanel(SettingsWindow *parent) : ListWidget(parent) {
   add_longitudinal_toggles();
   add_enhanced_perception_toggles();
   add_enhanced_controllers_section();
+  add_car_adaptive_toggles();
   add_ui_toggles();
   add_device_toggles();
   add_recording_controls();

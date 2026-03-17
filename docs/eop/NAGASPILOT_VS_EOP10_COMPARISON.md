@@ -197,7 +197,7 @@ These features are entirely new in EOP10 with no NagasPilot equivalent:
 | 🟡 **P1** | CAT not ported | `selfdrive/controls/lib/cat.py` | Ported as `CAT` class with EOP param naming | ✅ **FIXED 2026-03-18** |
 | 🟢 **P2** | TSC self-calibration missing | `vtsc.py` | Added `_calibrate()` + `FirstOrderFilter` self-learning loop | ✅ **FIXED 2026-03-18** |
 | 🟢 **P2** | Speed limit alerts missing | `mslc.py` | Writes `EOPMSLCAlert` param on limit changes ≥10 km/h | ✅ **FIXED 2026-03-18** |
-| 🟡 **P1** | CAT UI toggles missing | `eop_panel.cc` | Add `EOPCATEnabled` / `EOPCATManualSREnabled` to settings panel | ⬜ **TODO** |
+| 🟡 **P1** | CAT UI toggles missing | `eop_panel.cc` | Add `EOPCATEnabled` / `EOPCATManualSREnabled` to settings panel | ✅ **FIXED 2026-03-18** |
 
 ---
 
