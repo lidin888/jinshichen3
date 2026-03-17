@@ -1,4 +1,4 @@
-"""RKNN NPU inference runner and conversion utilities for RK3588."""
+"""RKNN NPU inference runner and conversion utilities for RK3588/RK3576."""
 
 import argparse
 import numpy as np
@@ -13,6 +13,47 @@ except ImportError:
   print("⚠️ RKNNLite not available - install rknn-toolkit-lite2")
   RKNNLite = None
   RKNN_AVAILABLE = False
+
+
+def get_host_platform() -> str:
+  """Detect Rockchip SoC variant from device tree compatible string.
+
+  Returns one of:
+    'rk3588'    — RK3588 (LubanCat-5 BTB, base platform)
+    'rk3588s2'  — RK3588S2 (LubanCat-5 BTB rev2, same NPU)
+    'rk3576'    — RK3576 (RPDZKJ RongPin, premium platform)
+    'unknown'   — not running on a supported Rockchip device
+
+  Note: rk3588s2 must be checked before rk3588 to avoid prefix collision.
+  """
+  try:
+    compatible = Path("/proc/device-tree/compatible").read_bytes().decode("utf-8", errors="ignore").lower()
+    if "rk3576" in compatible:
+      return "rk3576"
+    if "rk3588s2" in compatible:
+      return "rk3588s2"
+    if "rk3588" in compatible:
+      return "rk3588"
+  except Exception:
+    pass
+  return "unknown"
+
+
+def get_rknn_target_platform(host: str | None = None) -> str:
+  """Map host SoC variant to RKNN toolkit target_platform string.
+
+  RK3588, RK3588S2 all share the same 6-TOPS NPU architecture → 'rk3588'.
+  RK3576 has a different NPU → 'rk3576'.
+  """
+  h = host or get_host_platform()
+  if h == "rk3576":
+    return "rk3576"
+  if h in ("rk3588", "rk3588s2"):
+    return "rk3588"
+  return "rk3588"  # safe default
+
+
+HOST_PLATFORM = get_host_platform()
 
 
 class RKNNRunner:
@@ -291,11 +332,12 @@ class RKNNModelConverter:
       # Initialize RKNN
       rknn = RKNN(verbose=False, verbose_file='./rknn_convert.log')
 
-      # Configuration
-      print("🔧 Configuring RKNN model...")
+      # Configuration — auto-detect target platform from device tree
+      target = get_rknn_target_platform()
+      print(f"🔧 Configuring RKNN model for {target}...")
       ret = rknn.config(
         quantized_algorithm='kl_divergence' if do_quantization else None,
-        target_platform='rk3588',
+        target_platform=target,
         optimization_level=optimization_level,
         custom_string='eop_v1.0',
       )

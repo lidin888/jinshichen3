@@ -1,7 +1,27 @@
-"""RK3588 GPS HAL Implementation — UART7 (GPS) + UART2 (RTK).
+"""RK3588 GPS HAL — u-blox NEO-M8U-06B (UART7) + RTCM feed (UART2).
 
-Direct HAL implementation following lubancat serial patterns.
-GPSReader inherits from GPSInterface for cross-platform compatibility.
+The RK3588 base platform (LubanCat-5 BTB) uses the u-blox NEO-M8U-06B,
+an Untethered Dead Reckoning (UDR) GNSS module with an integrated 3-axis
+IMU (accelerometer + gyroscope). The IMU enables continued positioning
+when GNSS signals are temporarily lost (tunnels, parking structures).
+
+NEO-M8U-06B key specs:
+  - Constellations: GPS L1 C/A, GLONASS, Galileo E1B/C, BeiDou B1, SBAS, QZSS
+  - Standard accuracy: 2.5 m CEP (GNSS), improved with sensor fusion (UDR)
+  - Dead reckoning: continues position via IMU when GNSS lost
+  - Update rate: up to 30 Hz (standard nav), 10 Hz recommended
+  - Serial baud default: 9600 (factory); typically 115200 after configuration
+  - Protocol: NMEA 0183 + UBX (u-blox proprietary)
+  - NOT RTK capable (see rk3576/gps.py for ZED-F9P-04B RTK)
+
+NMEA GGA quality codes from NEO-M8U:
+  1 = GNSS fix (standard)
+  2 = DGPS / SBAS augmented
+  6 = Dead Reckoning (IMU-only, no GNSS signal)
+
+Hardware: EnhancedOpenPilot RK3588 (LubanCat-5 BTB)
+  UART7 (/dev/ttyS7) — NEO-M8U-06B NMEA + UBX port
+  UART2 (/dev/ttyS2) — RTCM feed (optional, unused on base platform)
 
 Usage (HAL style):
   from openpilot.system.hardware import HARDWARE
@@ -14,8 +34,6 @@ Usage (Legacy style - still works):
   gps = GPSReader()
   gps.open()
   nmea = gps.read_nmea()
-
-Hardware: EnhancedOpenPilot RK3588 (LubanCat-5 BTB with direct GPIO)
 """
 
 from __future__ import annotations
@@ -39,10 +57,14 @@ from openpilot.common.hardware.hal.gps import (
 
 @dataclass(frozen=True)
 class GPSUartConfig:
-  """GPS UART hardware configuration for RK3588."""
-  gps_port: str = "/dev/ttyS7"  # UART7 - GPS receiver
-  rtk_port: str = "/dev/ttyS2"  # UART2 - RTK corrections
-  gps_baud: int = 115200
+  """GPS UART hardware configuration for RK3588.
+
+  NEO-M8U-06B ships at 9600 baud (factory default).
+  EOP10 configures it to 115200 via UBX-CFG-PRT on first boot.
+  """
+  gps_port: str = "/dev/ttyS7"  # UART7 - NEO-M8U-06B NMEA/UBX port
+  rtk_port: str = "/dev/ttyS2"  # UART2 - optional RTCM feed (unused on RK3588)
+  gps_baud: int = 115200        # configured baud (factory default is 9600)
   rtk_baud: int = 115200
   timeout: float = 1.0
 
@@ -84,6 +106,8 @@ class GPSReader(GPSInterface):
     self._reader_thread: threading.Thread | None = None
     self._running = False
     self._lock = threading.RLock()
+    # Accumulated NMEA state — updated piecemeal across GGA/RMC/GSA/GSV sentences
+    self._gps_state = GPSData()
 
   # ========================================================================
   # HAL Interface Methods
@@ -155,12 +179,19 @@ class GPSReader(GPSInterface):
   def get_info(self) -> GPSInfo:
     """Get GPS hardware information (HAL method)."""
     return GPSInfo(
-      name="RK3588 GPS (UART7)",
-      supports_rtk=True,
-      max_update_rate=10,
-      supported_systems=[GPSSystem.GPS, GPSSystem.GLONASS, GPSSystem.GALILEO],
-      has_internal_antenna=True,
-      supports_external_antenna=True
+      name="RK3588 GPS (u-blox NEO-M8U-06B, UART7)",
+      supports_rtk=False,   # NEO-M8U-06B is not RTK capable
+      max_update_rate=10,   # 10 Hz recommended; module supports up to 30 Hz
+      supported_systems=[
+        GPSSystem.GPS,
+        GPSSystem.GLONASS,
+        GPSSystem.GALILEO,
+        GPSSystem.BEIDOU,
+        GPSSystem.SBAS,
+        GPSSystem.QZSS,
+      ],
+      has_internal_antenna=False,
+      supports_external_antenna=True,
     )
 
   def reset(self, cold_start: bool = False) -> None:
@@ -244,36 +275,158 @@ class GPSReader(GPSInterface):
   # ========================================================================
 
   def _parse_nmea(self, nmea: str) -> GPSData:
-    """Parse NMEA sentence to GPSData."""
-    data = GPSData()
+    """Parse NMEA sentence, accumulating state across GGA/RMC/GSA/GSV.
+
+    Sentence types handled:
+      GGA — lat/lon, fix quality, altitude, HDOP, satellite count
+      RMC — lat/lon, speed, heading, fix validity
+      GSA — fix dimension (2D/3D), PDOP/VDOP
+      GSV — total satellites visible
+    """
+    if not nmea.startswith('$'):
+      return self._gps_state
+
+    # Strip checksum before splitting
+    sentence = nmea.split('*')[0]
+    parts = sentence.split(',')
+    if not parts:
+      return self._gps_state
+
+    talker = parts[0]  # e.g. '$GPGGA', '$GNGGA', '$GNRMC'
 
     try:
-      if nmea.startswith('$') and 'RMC' in nmea:
-        parts = nmea.split(',')
-        if len(parts) >= 10 and parts[2] == 'A':
-          data.valid = True
-          # Parse latitude
-          lat_deg = int(parts[3][:2])
-          lat_min = float(parts[3][2:])
-          data.latitude = lat_deg + lat_min / 60.0
-          if parts[4] == 'S':
-            data.latitude = -data.latitude
-
-          # Parse longitude
-          lon_deg = int(parts[5][:3])
-          lon_min = float(parts[5][3:])
-          data.longitude = lon_deg + lon_min / 60.0
-          if parts[6] == 'W':
-            data.longitude = -data.longitude
-
-          # Parse speed and heading
-          data.speed_ms = float(parts[7]) * 0.514444
-          data.heading = float(parts[8])
-          data.fix_type = GPSFixType.FIX_3D
+      if talker.endswith('GGA'):
+        self._parse_gga(parts)
+      elif talker.endswith('RMC'):
+        self._parse_rmc(parts)
+      elif talker.endswith('GSA'):
+        self._parse_gsa(parts)
+      elif talker.endswith('GSV'):
+        self._parse_gsv(parts)
     except Exception:
       pass
 
-    return data
+    return self._gps_state
+
+  def _parse_latlon(self, raw_lat: str, ns: str, raw_lon: str, ew: str) -> tuple[float, float] | None:
+    """Parse NMEA lat/lon fields into signed decimal degrees."""
+    if not raw_lat or not raw_lon:
+      return None
+    lat_deg = int(raw_lat[:2])
+    lat_min = float(raw_lat[2:])
+    lat = lat_deg + lat_min / 60.0
+    if ns == 'S':
+      lat = -lat
+
+    lon_deg = int(raw_lon[:3])
+    lon_min = float(raw_lon[3:])
+    lon = lon_deg + lon_min / 60.0
+    if ew == 'W':
+      lon = -lon
+
+    return lat, lon
+
+  def _parse_gga(self, parts: list[str]) -> None:
+    """Parse GGA — Fix data.
+
+    fields: time, lat, N/S, lon, E/W, quality, numSV, HDOP, alt, M, geoid, M, age, stationID
+    quality: 0=no fix, 1=GPS, 2=DGPS, 3=PPS, 4=RTK, 5=float RTK, 6=estimated
+    """
+    if len(parts) < 10:
+      return
+
+    quality = int(parts[6]) if parts[6] else 0
+    if quality == 0:
+      self._gps_state.valid = False
+      self._gps_state.fix_type = GPSFixType.NO_FIX
+      return
+
+    latlon = self._parse_latlon(parts[2], parts[3], parts[4], parts[5])
+    if latlon:
+      self._gps_state.latitude, self._gps_state.longitude = latlon
+      self._gps_state.valid = True
+
+    # Altitude (field 9)
+    if parts[9]:
+      self._gps_state.altitude = float(parts[9])
+
+    # HDOP → horizontal accuracy estimate (field 8)
+    if parts[8]:
+      self._gps_state.accuracy_horizontal = float(parts[8]) * 5.0  # rough HDOP→metres
+
+    # Satellites used in fix (field 7)
+    if parts[7]:
+      self._gps_state.satellites = int(parts[7])
+
+    # Fix type from quality indicator
+    _quality_to_fix = {
+      1: GPSFixType.FIX_3D,
+      2: GPSFixType.FIX_3D,   # DGPS
+      3: GPSFixType.FIX_3D,   # PPS
+      4: GPSFixType.FIX_3D,   # RTK fixed
+      5: GPSFixType.FIX_3D,   # float RTK
+      6: GPSFixType.DEAD_RECKONING,
+    }
+    self._gps_state.fix_type = _quality_to_fix.get(quality, GPSFixType.FIX_3D)
+
+  def _parse_rmc(self, parts: list[str]) -> None:
+    """Parse RMC — Recommended Minimum Sentence.
+
+    fields: time, status A/V, lat, N/S, lon, E/W, speed_knots, course_deg, date, mag_var, E/W
+    """
+    if len(parts) < 9:
+      return
+
+    status = parts[2]  # 'A' = valid, 'V' = void
+    if status != 'A':
+      self._gps_state.valid = False
+      return
+
+    latlon = self._parse_latlon(parts[3], parts[4], parts[5], parts[6])
+    if latlon:
+      self._gps_state.latitude, self._gps_state.longitude = latlon
+      self._gps_state.valid = True
+
+    # Speed: knots → m/s
+    if parts[7]:
+      self._gps_state.speed_ms = float(parts[7]) * 0.514444
+
+    # Course over ground
+    if parts[8]:
+      self._gps_state.heading = float(parts[8])
+
+  def _parse_gsa(self, parts: list[str]) -> None:
+    """Parse GSA — DOP and Active Satellites.
+
+    fields: mode, fix(1/2/3), 12×svid, PDOP, HDOP, VDOP
+    fix: 1=no fix, 2=2D, 3=3D
+    """
+    if len(parts) < 18:
+      return
+
+    fix_dim = int(parts[2]) if parts[2] else 1
+    if fix_dim == 1:
+      self._gps_state.fix_type = GPSFixType.NO_FIX
+    elif fix_dim == 2:
+      self._gps_state.fix_type = GPSFixType.FIX_2D
+    # else: keep existing (GGA is more authoritative for 3D quality)
+
+    # VDOP (field 17) → vertical accuracy
+    if parts[17]:
+      self._gps_state.accuracy_vertical = float(parts[17]) * 5.0  # rough VDOP→metres
+
+  def _parse_gsv(self, parts: list[str]) -> None:
+    """Parse GSV — Satellites in View.
+
+    fields: total_msgs, msg_num, total_svs, [svid, elev, azim, snr]×4
+    Only process first message to get total satellite count.
+    """
+    if len(parts) < 4:
+      return
+
+    # Total satellites visible (field 3) — same across all GSV messages
+    if parts[3]:
+      self._gps_state.satellites_visible = int(parts[3])
 
   def _reader_loop(self) -> None:
     """Background thread for reading GPS data."""
