@@ -50,12 +50,11 @@ Intelligent behaviors split by vision hardware requirements.
 *   [UI.md](./docs/eop/ui/UI.md) - EOP Panel Interface
 
 ## 3. Project Documentation
-*   [IMPLEMENTATION_TRACKING.md](./docs/eop/IMPLEMENTATION_TRACKING.md) - **Current Implementation Status**
-*   [NEXT_ACTIONS.md](./docs/eop/NEXT_ACTIONS.md) - Implementation Priority Guide
-*   [DESIGN_STATUS.md](./docs/eop/DESIGN_STATUS.md) - Component Status Matrix
-*   [STRATEGY.md](./docs/eop/STRATEGY.md) - Competitive Analysis & Roadmap
+*   [IMPLEMENTATION_STATUS.md](./docs/eop/IMPLEMENTATION_STATUS.md) - **Consolidated Implementation Status & Audit**
 *   [OVERVIEW.md](./docs/eop/OVERVIEW.md) - Technical Pipeline Reference
+*   [STRATEGY.md](./docs/eop/STRATEGY.md) - Competitive Analysis & Roadmap
 *   [EOP_DESIGN_CROSS_CHECK.md](./docs/eop/EOP_DESIGN_CROSS_CHECK.md) - Reference Fork Analysis
+*   [NAMING_CONVENTIONS.md](./docs/eop/NAMING_CONVENTIONS.md) - Coding Standards
 
 ## 4. Hardware & Platform
 *   [RK3588_PINS.md](./docs/eop/hardware/RK3588_PINS.md) - LubanCat-5 Interface Mapping
@@ -64,7 +63,6 @@ Intelligent behaviors split by vision hardware requirements.
 *   [DUAL_DISPLAY.md](./docs/eop/hardware/DUAL_DISPLAY.md) - Dual Display (DSI + HDMI Debug)
 *   [RESOURCE_ANALYSIS.md](./docs/eop/hardware/RESOURCE_ANALYSIS.md) - NPU/CPU Resource Allocation
 *   [RK3576_PLATFORM.md](./docs/eop/hardware/RK3576_PLATFORM.md) - Premium 5-Camera + 16mm Telephoto Platform
-*   [NAMING_CONVENTIONS.md](./docs/eop/NAMING_CONVENTIONS.md) - Coding Standards
 
 ## 5. Architectural Removals (`docs/eop/removals/`)
 *   [PANDAD.md](./docs/eop/removals/PANDAD.md) - Shift to SocketCAN

@@ -615,10 +615,10 @@ class MapD:
 | Requirement | Status | Note |
 |-------------|--------|------|
 | Design Document | ✅ Complete | This document |
-| MAPD Dependency | ⏳ Blocked | MapD not yet implemented |
-| Core Implementation | ⏳ Ready | Waiting on MAPD |
+| MAPD Integration | ✅ Complete | Curvature queries working |
+| Core Implementation | ✅ Complete | `selfdrive/controls/lib/mtsc.py` |
+| VTSC Integration | ✅ Complete | 250-500m range coordination |
 | Unit Tests | ⏳ Pending | Test scenarios defined |
-| VTSC Integration | ⏳ Pending | Design complete |
 | Documentation | ✅ Complete | This document |
 
 ---

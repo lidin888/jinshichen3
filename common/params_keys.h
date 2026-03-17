@@ -147,7 +147,7 @@ inline static std::unordered_map<std::string, ParamKeyAttributes> keys = {
     {"EOPALCCHoldAtStandstill", {PERSISTENT, BOOL, "0"}},
     {"EOPALCCBrakeMode", {PERSISTENT, STRING, "Maintain"}},
     {"EOPDLPCurvesEnabled", {PERSISTENT, BOOL, "1"}},
-    {"EOPDLatMode", {PERSISTENT, STRING, "Auto"}},
+    {"EOPDLATMode", {PERSISTENT, STRING, "Auto"}},
     {"EOPLCAControllerEnabled", {PERSISTENT, BOOL, "1"}},
     {"EOPSOCControllerEnabled", {PERSISTENT, BOOL, "1"}},
     {"EOPRedControllerEnabled", {PERSISTENT, BOOL, "1"}},
@@ -158,10 +158,13 @@ inline static std::unordered_map<std::string, ParamKeyAttributes> keys = {
 
     // Longitudinal control
     {"EOPLonExtRadar", {PERSISTENT, BOOL, "0"}},
-    {"EOPDLonEnabled", {PERSISTENT, BOOL, "0"}},
-    {"EOPDLonMode", {PERSISTENT, STRING, "Chill"}},
+    {"EOPDLONEnabled", {PERSISTENT, BOOL, "0"}},
+    {"EOPDLONMode", {PERSISTENT, STRING, "Chill"}},
     {"EOPVTSCEnabled", {PERSISTENT, BOOL, "0"}},
     {"EOPMTSCEnabled", {PERSISTENT, BOOL, "0"}},
+    {"EOPMSLCEnabled", {PERSISTENT, BOOL, "0"}},
+    {"EOPMSLCOffsetPercent", {PERSISTENT, INT, "0"}},
+    {"EOPMSLCOffsetFixed", {PERSISTENT, INT, "0"}},
     {"EOPTSCTargetLatAccel", {PERSISTENT, FLOAT, "1.8"}},
     {"EOPMapdEnabled", {PERSISTENT, BOOL, "0"}},
     {"EOPNavEnabled", {PERSISTENT, BOOL, "0"}},
@@ -169,6 +172,18 @@ inline static std::unordered_map<std::string, ParamKeyAttributes> keys = {
     {"EOPTLSCEnabled", {PERSISTENT, BOOL, "0"}},
     {"EOPTJAEnabled", {PERSISTENT, BOOL, "0"}},
     {"EOPTJAMaxHoldMinutes", {PERSISTENT, INT, "10"}},
+
+    // Safety controllers
+    {"EOPREDEnabled", {PERSISTENT, BOOL, "0"}},
+
+    // LCA additional parameters
+    {"EOPLCAGapEvalEnabled", {PERSISTENT, BOOL, "0"}},
+    {"EOPLCABSMEnabled", {PERSISTENT, BOOL, "0"}},
+
+    // Enhanced controllers (stereo required)
+    {"EOPELATEnabled", {PERSISTENT, BOOL, "0"}},
+    {"EOPELONEnabled", {PERSISTENT, BOOL, "0"}},
+    {"EOPAEBEnabled", {PERSISTENT, BOOL, "0"}},
 
     // Tracking and prediction
     {"EOPTrackEnabled", {PERSISTENT, BOOL, "1"}},
@@ -180,6 +195,7 @@ inline static std::unordered_map<std::string, ParamKeyAttributes> keys = {
     // UI settings
     {"EOPUIDisplayMode", {PERSISTENT, BOOL, "0"}},
     {"EOPUIHideHudSpeedKph", {PERSISTENT, INT, "0"}},
+    {"EOPUIBrightness", {PERSISTENT, INT, "0"}},
     {"EOPUIRadarTracks", {PERSISTENT, BOOL, "0"}},
     {"EOPUIRainbow", {PERSISTENT, BOOL, "0"}},
 

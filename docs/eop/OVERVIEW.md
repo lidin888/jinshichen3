@@ -61,18 +61,18 @@ These baseline features are available on all RK3588 hardware grades.
 | Feature | Description | Priority | Status | Doc |
 |---------|-------------|----------|--------|-----|
 | **ALCC** | Always Lane Centering Control - baseline lateral | P0 | ✅ Done | [ALCC.md](./controllers/core/ALCC.md) |
-| **TJA** | Traffic Jam Assist - smooth stop-and-go acceleration | P1 | 🏗️ Ready | [TJA.md](./controllers/core/TJA.md) |
-| **VTSC** | Vision Turn Speed Control - curve slowing (0-250m) | P2 | 🏗️ Ready | [VTSC.md](./controllers/core/VTSC.md) |
-| **LCA** | Lane Change Assist - nudgeless auto-lane-change | P3 | 🏗️ Ready | [LCA.md](./controllers/core/LCA.md) |
-| **DLAT** | Dynamic Lateral - Laneful/Laneless switching | P4 | 🏗️ Ready | [DLAT.md](./controllers/core/DLAT.md) |
-| **DLON** | Dynamic Longitudinal - Chill/Experimental switching | P5 | 🏗️ Ready | [DLON.md](./controllers/core/DLON.md) |
-| **MTSC** | Map Turn Speed Control - OSM-based slowing (250-500m) | P6 | ✅ Implemented | [MTSC.md](./controllers/core/MTSC.md) |
-| **MSLC** | Map Speed Limit Control - OSM speed limit compliance | P7 | ✅ Implemented | [MSLC.md](./controllers/core/MSLC.md) |
-| **SOC** | Smart Offset Controller - truck nudge | P8 | 🏗️ Design | [SOC.md](./controllers/core/SOC.md) |
-| **RED** | Road Edge Detection - laneless guardrail | P9 | 🏗️ Design | [RED.md](./controllers/core/RED.md) |
+| **TJA** | Traffic Jam Assist - smooth stop-and-go acceleration | P1 | ✅ Done | [TJA.md](./controllers/core/TJA.md) |
+| **VTSC** | Vision Turn Speed Control - curve slowing (0-250m) | P2 | ✅ Done | [VTSC.md](./controllers/core/VTSC.md) |
+| **LCA** | Lane Change Assist - nudgeless auto-lane-change | P3 | ✅ Done | [LCA.md](./controllers/core/LCA.md) |
+| **DLAT** | Dynamic Lateral - Laneful/Laneless switching | P4 | ✅ Done | [DLAT.md](./controllers/core/DLAT.md) |
+| **DLON** | Dynamic Longitudinal - Chill/Experimental switching | P5 | ✅ Done | [DLON.md](./controllers/core/DLON.md) |
+| **MTSC** | Map Turn Speed Control - OSM-based slowing (250-500m) | P6 | ✅ Done | [MTSC.md](./controllers/core/MTSC.md) |
+| **MSLC** | Map Speed Limit Control - OSM speed limit compliance | P7 | ✅ Done | [MSLC.md](./controllers/core/MSLC.md) |
+| **SOC** | Smart Offset Controller - truck nudge | P8 | ✅ Done | [SOC.md](./controllers/core/SOC.md) |
+| **RED** | Road Edge Detection - laneless guardrail | P9 | ✅ Done | [RED.md](./controllers/core/RED.md) |
 
-**Reference Forks:** FrogPilot, sunnypilot, dragonpilot  
-**Full Index:** [CORE_FEATURES_INDEX.md](./features/CORE_FEATURES_INDEX.md)
+**Reference Forks:** FrogPilot, sunnypilot, dragonpilot
+**Full Status:** [IMPLEMENTATION_STATUS.md](./IMPLEMENTATION_STATUS.md)
 
 ### 2. Enhanced Vision (Stereo Pipeline)
 Requires dual-CSI hardware sync and additional NPU compute.
@@ -147,7 +147,7 @@ Quick reference:
 | `hardwared` | Thermal, power, fan | 2 Hz | [HARDWARED.md](./daemons/core/HARDWARED.md) |
 | `bluetoothd` | BLE GATT: ELM327 + telemetry | always-on | [BLUETOOTHD.md](./daemons/core/BLUETOOTHD.md) |
 | `recordd` | DVR ring-buffer recording from stereo_right | always-on | [RECORDD.md](./daemons/enhanced/RECORDD.md) |
-| `pigeond` | GPS (ublox NEO-M8U) — UDR + high-rate HNR | always-on | [PIGEOND.md](./daemons/core/PIGEOND.md) |
+| `pigeond` | GPS (NEO-M8U on RK3588 / ZED-F9P RTK on RK3576) | always-on | [PIGEOND.md](./daemons/core/PIGEOND.md) |
 | `navd` | Mobile App Navigation bridge (HERE/Mapbox) | always-on | [NAVD.md](./daemons/core/NAVD.md) |
 | `mapd` | OSM Curve Geometry provider | 1 Hz | [MAPD.md](./daemons/core/MAPD.md) |
 
@@ -161,19 +161,21 @@ Quick reference:
 | `EOPGridEnabled` | 1 | BEV occupancy grid |
 | `EOPLatALCC` | 1 | Lateral ALCC offset |
 | `EOPLatRoadEdgeDetection` | 1 | Road edge detection |
-| `EOPLCAEnabled` | 1 | Lane change assist |
-| `EOPDLPCurvesEnabled` | 1 | DLat curves |
-| `EOPDLatMode` | Auto | Dynamic Lateral strategy |
+| `EOPLCAControllerEnabled` | 1 | Lane change assist |
+| `EOPDLPCurvesEnabled` | 1 | DLAT curves |
+| `EOPDLATMode` | Auto | Dynamic Lateral strategy |
 | `EOPALCCAllowAlways` | 0 | ALCC unconditional |
 | `EOPALCCHoldAtStandstill` | 0 | ALCC at stop |
 | `EOPVTSCEnabled` | 0 | Vision turn speed control (0-250m) |
 | `EOPMTSCEnabled` | 0 | Map turn speed control (250-500m) |
 | `EOPMSLCEnabled` | 0 | Map speed limit control |
+| `EOPMSLCOffsetPercent` | 0 | Speed limit offset (percent) |
+| `EOPMSLCOffsetFixed` | 0 | Speed limit offset (km/h) |
 | `EOPTSCTargetLatAccel` | 1.8 | TSC comfort threshold (m/s²) |
-| `EOPDLonEnabled` | 0 | Dynamic Longitudinal profile |
-| `EOPDLonMode` | Chill | DLon personality mode |
+| `EOPDLONEnabled` | 0 | Dynamic Longitudinal profile |
+| `EOPDLONMode` | Chill | DLON personality mode |
 | `EOPTJAEnabled` | 0 | Traffic Jam Assist toggle |
-| `EOPTJAMaxHoldMinutes` | 3 | TJA max hold at standstill |
+| `EOPTJAMaxHoldMinutes` | 10 | TJA max hold at standstill |
 | `EOPMapdEnabled` | 0 | Background MAPD service |
 | `EOPNavEnabled` | 0 | Mobile App Navigation bridge |
 | `EOPNavSource` | None | Navigation SDK (HERE/Mapbox) |
@@ -210,7 +212,7 @@ Characteristics: NAV_ROUTE, NAV_INSTRUCTION for mobile app bridge.
 
 ---
 
-## Tracking Status (as of 2026-03-15)
+## Tracking Status (as of 2026-03-17)
 
 | Feature / Daemon | Status | Implementation Reference |
 |------------------|--------|--------------------------|
@@ -223,24 +225,24 @@ Characteristics: NAV_ROUTE, NAV_INSTRUCTION for mobile app bridge.
 | **bluetoothd** (BLE) | ✅ Done | `system/bluetoothd/bluetoothd.py` |
 | **recordd** (DVR) | ✅ Done | `selfdrive/recordd/recordd.py` |
 | **hardwared** (Thermal) | ✅ Done | `system/hardware/hardwared.py` |
-| **tripd** (Statistics) | 🏗️ Architecture | `selfdrive/tripd/tripd.py` |
+| **tripd** (Statistics) | ✅ Done | `selfdrive/tripd/tripd.py` |
 | **NPU Allocation** | ✅ Done | `selfdrive/modeld/runners/rknn_runner.py` |
 | **ALCC** | ✅ Done | `selfdrive/controls/controlsd.py` |
-| **TJA** | 🏗️ Ready | `selfdrive/controls/lib/longcontrol.py` |
-| **VTSC** | 🏗️ Ready | `selfdrive/controls/lib/vtsc.py` |
-| **LCA** | 🏗️ Ready | modifications to `desire_helper.py` and `lane_change.py` |
-| **DLAT** | 🏗️ Ready | `selfdrive/controls/lib/dlat.py` |
-| **DLON** | 🏗️ Ready | `selfdrive/controls/lib/dlon.py` |
+| **TJA** | ✅ Done | `selfdrive/controls/lib/longcontrol.py` |
+| **VTSC** | ✅ Done | `selfdrive/controls/lib/vtsc.py` |
+| **LCA** | ✅ Done | `selfdrive/controls/lib/desire_helper.py` |
+| **DLAT** | ✅ Done | `selfdrive/controls/lib/dlat.py` |
+| **DLON** | ✅ Done | `selfdrive/controls/lib/dlon.py` |
 | **MTSC** | ✅ Done | `selfdrive/controls/lib/mtsc.py` |
 | **MSLC** | ✅ Done | `selfdrive/controls/lib/mslc.py` |
-| **SOC** | 🏗️ Design | `selfdrive/pathd/soc.py` |
-| **RED** | 🏗️ Design | `selfdrive/controls/lib/red.py` |
+| **SOC** | ✅ Done | `selfdrive/pathd/soc.py` |
+| **RED** | ✅ Done | `selfdrive/controls/lib/red.py` |
 | **ELAT** | ⏸️ Blocked | `selfdrive/pathd/elat.py` (PathD module) |
 | **ELON** | ⏸️ Blocked | `selfdrive/pathd/elon.py` (PathD module) |
 | **RCD** | ⏸️ Blocked | `selfdrive/pathd/rcd.py` (PathD module) |
 | **AEB** | ⏸️ Blocked | `selfdrive/controls/lib/aeb.py` |
-| **MAPD** | 🏗️ Architecture | `system/mapd/mapdd.py` |
-| **NAVD** | 🏗️ Architecture | `system/navd/navdd.py` |
+| **MAPD** | ✅ Done | `system/mapd/mapd.py` |
+| **NAVD** | ✅ Done | `system/navd/navd.py` |
 
 ---
 
@@ -281,8 +283,8 @@ EOP scales to next-generation Rockchip platforms:
 
 | Platform | NPU | Display | Camera | Stereo | Use Case |
 |----------|-----|---------|--------|--------|----------|
-| **RK3588** (Current) | 6 TOPS | 7-inch 1024x600 | 4× OX03C10 (8mm) | **80mm** | Full-featured ADAS |
-| **RK3576** (Premium) | 6 TOPS | 9.3-inch 1600x600 | **5× OX03C10 (8mm + 16mm)** | **160mm** | **Long-range highway** |
+| **RK3588** (Current) | 6 TOPS | 7-inch 1024x600 | 4× OX03C10 (8mm) | **80mm** | NEO-M8U GPS (UDR) |
+| **RK3576** (Premium) | 6 TOPS | 9.3-inch 1600x600 | **5× OX03C10 (8mm + 16mm)** | **160mm** | **ZED-F9P RTK GPS** |
 
 ### RK3576 Premium Highlights
 

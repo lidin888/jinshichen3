@@ -531,7 +531,12 @@ LONG_RANGE_MODEL_CONFIG = {
 // Far lead detection
 {"EOPFarLeadEnabled", {PERSISTENT, BOOL, "1"}},
 {"EOPFarLeadMinDistance", {PERSISTENT, FLOAT, "150.0"}},
-{"EOPFarLeadMaxDistance", {PERSISTENT, FLOAT, "400.0"}},
+{"EOPFarLeadMaxDistance", {PERSISTENT, FLOAT, "400.0"}},    
+    
+    // RTK GPS (RK3576)
+    {"EOPRTKEnabled", {PERSISTENT, BOOL, "1"}},
+    {"EOPNTRIPCaster", {PERSISTENT, STRING, ""}},
+    {"EOPNTRIPMount", {PERSISTENT, STRING, ""}},
 ```
 
 ---
@@ -584,6 +589,7 @@ Safety improvement:
 | **Cameras** | 4× (OX03C10 + GC4653) | 5× (OX03C10 + GC4653) | Long-range vision |
 | **Wide Camera** | 8mm | **1.7mm, 150° FOV** | Better peripheral |
 | **Stereo** | 3.6mm lenses, 80mm baseline | **3.6mm lenses, 160mm baseline** | 2× depth accuracy |
+| **GPS** | NEO-M8U (1.5m, UDR) | **ZED-F9P RTK (2cm)** | Lane-level accuracy |
 | **Stereo Range** | 0-80m | 0-160m | Better long-range depth (2×)
 | **Max Detection** | 150m | 300m | 2× farther |
 | **VTSC Range** | 250m | 500m | Earlier curve detection |
@@ -604,3 +610,4 @@ Safety improvement:
 | Dual-Model Fusion | 📋 Planned | controlsd integration |
 | 9.3-inch UI | 📋 Planned | Long-range indicators |
 | Enhanced VTSC | 📋 Planned | 500m range support |
+| ZED-F9P RTK GPS | 🏗️ Design | UART1 (GPIO0) + EC25 NTRIP |

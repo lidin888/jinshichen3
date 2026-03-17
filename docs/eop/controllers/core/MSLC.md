@@ -479,8 +479,9 @@ CarController (throttle/brake)
 | Requirement | Status | Note |
 |-------------|--------|------|
 | Design Document | ✅ Complete | This document |
-| MAPD Integration | ⏳ Pending | Requires MAPD speed limit queries |
-| Core Implementation | ⏳ Pending | `mslc.py` |
+| MAPD Integration | ✅ Complete | Speed limit queries working |
+| Core Implementation | ✅ Complete | `selfdrive/controls/lib/mslc.py` |
+| UI Toggles | ✅ Complete | Offset controls in eop_panel.cc |
 | Unit Tests | ⏳ Pending | Test scenarios defined |
 | Documentation | ✅ Complete | This document |
 

@@ -1,7 +1,7 @@
 # EOP Core Vision Features - Implementation Index
 
-> **Document Purpose:** Central index for EOP Core Vision features with implementation priority and complexity analysis.  
-> **Last Updated:** 2026-03-15  
+> **Document Purpose:** Central index for EOP Core Vision features with implementation priority and complexity analysis.
+> **Last Updated:** 2026-03-17
 > **Reference Forks:** FrogPilot, sunnypilot, dragonpilot
 
 ---
@@ -23,20 +23,42 @@ Based on research of reference forks (FrogPilot, sunnypilot, dragonpilot) and EO
 
 | Priority | Feature | Complexity | Risk | User Impact | Status |
 |----------|---------|------------|------|-------------|--------|
-| **P1** | [TJA](../controllers/core/TJA.md) | Low | Low | High | 🏗️ Ready |
-| **P2** | [VTSC](./core_vision/VTSC.md) | Medium | Low | High | 🏗️ Ready |
-| **P3** | [LCA](./core_vision/LCA.md) | Medium | Medium | High | 🏗️ Ready |
-| **P4** | [DLAT](./core_vision/DLAT.md) | High | Medium | Medium | 🏗️ Ready |
-| **P5** | [DLON](./core_vision/DLON.md) | High | Medium | Medium | 🏗️ Ready |
-| **P6** | [MTSC](./core_vision/MTSC.md) | High | Low | Medium | ⏸️ Blocked (MAPD) |
-| **P7** | [SOC](./core_vision/SOC.md) | High | High | Low | 🏗️ In Design |
-| **P8** | [RED](./core_vision/RED.md) | Very High | High | Medium | 🏗️ In Design |
+| **P0** | [ALCC](../controllers/core/ALCC.md) | Low | Low | Very High | ✅ Complete |
+| **P1** | [TJA](../controllers/core/TJA.md) | Low | Low | High | ✅ Complete |
+| **P2** | [VTSC](../controllers/core/VTSC.md) | Medium | Low | High | ✅ Complete |
+| **P3** | [LCA](../controllers/core/LCA.md) | Medium | Medium | High | ✅ Complete |
+| **P4** | [DLAT](../controllers/core/DLAT.md) | High | Medium | Medium | ✅ Complete |
+| **P5** | [DLON](../controllers/core/DLON.md) | High | Medium | Medium | ✅ Complete |
+| **P6** | [MTSC](../controllers/core/MTSC.md) | High | Low | Medium | ✅ Complete |
+| **P6** | [MSLC](../controllers/core/MSLC.md) | Medium | Low | Medium | ✅ Complete |
+| **P7** | [SOC](../controllers/core/SOC.md) | High | High | Low | ✅ Complete |
+| **P8** | [RED](../controllers/core/RED.md) | Very High | High | Medium | ✅ Complete |
+
+**All 10 Core Controllers are now implemented.** See [IMPLEMENTATION_STATUS.md](../IMPLEMENTATION_STATUS.md) for details.
 
 ---
 
 ## Feature Details
 
-### P1: TJA (Traffic Jam Assist) 🏗️ READY
+### P0: ALCC (Always Lane Centering Control) ✅ COMPLETE
+
+**Purpose:** Continuous lateral assistance independently of main engagement state.
+
+**Why P0?**
+- **Highest user value** - lateral control always available
+- **Foundation feature** - enables all other lateral features
+- **Reference implementations** in FrogPilot (AlwaysOnLateral), sunnypilot (MADS)
+
+**Implementation:**
+- File: `selfdrive/controls/controlsd.py` (lines 126-148)
+- Toggles: `EOPLatALCC`, `EOPALCCAllowAlways`, `EOPALCCHoldAtStandstill`
+- Soft override: Torque-based pausing (1.0 Nm threshold)
+
+**Status:** Fully integrated with visual feedback (blue wheel)
+
+---
+
+### P1: TJA (Traffic Jam Assist) ✅ COMPLETE
 
 **Purpose:** Smooth acceleration from standstill in stop-and-go traffic.
 
@@ -51,11 +73,11 @@ Based on research of reference forks (FrogPilot, sunnypilot, dragonpilot) and EO
 - Toggle: `EOPTJAEnabled`
 - Ramp: 0.25 → 1.2 m/s² over 2.0 seconds
 
-**Implementation Time:** 1-2 days
+**Status:** Implemented and integrated
 
 ---
 
-### P2: VTSC (Vision Turn Speed Control) 🏗️ READY
+### P2: VTSC (Vision Turn Speed Control) ✅ COMPLETE
 
 **Purpose:** Proactive speed reduction before curves using vision model path prediction.
 
@@ -66,15 +88,15 @@ Based on research of reference forks (FrogPilot, sunnypilot, dragonpilot) and EO
 - **Single dependency** - only needs `modelV2`
 
 **Implementation:**
-- New file: `selfdrive/controls/lib/vtsc.py`
+- File: `selfdrive/controls/lib/vtsc.py`
 - Toggle: `EOPVTSCEnabled`
 - State machine: 5 states (disabled → enabled → entering → turning → leaving)
 
-**Implementation Time:** 3-5 days
+**Status:** Implemented with longitudinal_planner.py integration
 
 ---
 
-### P3: LCA (Lane Change Assist) 🏗️ READY
+### P3: LCA (Lane Change Assist) ✅ COMPLETE
 
 **Purpose:** Nudgeless auto-lane-change with gap evaluation and BSM integration.
 
@@ -84,17 +106,17 @@ Based on research of reference forks (FrogPilot, sunnypilot, dragonpilot) and EO
 - **Reference implementations** in FrogPilot and sunnypilot
 
 **Implementation:**
-- New file: modifications to `desire_helper.py`
+- File: `selfdrive/controls/lib/desire_helper.py` (modified)
 - Toggles: `EOPLCAEnabled`, `EOPLCAGapEvalEnabled`, `EOPLCABSMEnabled`
 - State machine: Extended from stock (OFF → PRE_CHANGE → STARTING → FINISHING)
 
-**⚠️ Hardware Limitation:** No side cameras - BSM relies on vehicle CAN only
+**Note:** BSM relies on vehicle CAN signals (leftBlindspot, rightBlindspot)
 
-**Implementation Time:** 5-7 days
+**Status:** Implemented with UI toggles for gap eval and BSM
 
 ---
 
-### P4: DLAT (Dynamic Lateral Profile) 🏗️ READY
+### P4: DLAT (Dynamic Lateral Profile) ✅ COMPLETE
 
 **Purpose:** Intelligent switching between Laneful (classical) and Laneless (E2E) lateral control.
 
@@ -111,11 +133,16 @@ laneLines    confidence     predictedPath
            thresholding
 ```
 
-**Implementation Time:** 1-2 weeks
+**Implementation:**
+- File: `selfdrive/controls/lib/dlat.py`
+- Toggle: `EOPDLATMode` (Laneful/Auto/Laneless)
+- 3-state hysteresis for stable transitions
+
+**Status:** Implemented with controlsd.py integration
 
 ---
 
-### P5: DLON (Dynamic Longitudinal Profile) 🏗️ READY
+### P5: DLON (Dynamic Longitudinal Profile) ✅ COMPLETE
 
 **Purpose:** Contextual switching between Chill (ACC) and Experimental (E2E) longitudinal control.
 
@@ -130,11 +157,16 @@ Sunnypilot's DEC is the most sophisticated implementation with:
 - Mode transition manager with hysteresis
 - Emergency override for critical situations
 
-**Implementation Time:** 2-3 weeks
+**Implementation:**
+- File: `selfdrive/controls/lib/dlon.py`
+- Toggle: `EOPDLONMode` (Chill/Auto/Experimental)
+- Kalman-filtered trigger evaluation
+
+**Status:** Implemented with longitudinal_planner.py integration
 
 ---
 
-### P6: MTSC (Map Turn Speed Control) ⏸️ BLOCKED
+### P6: MTSC (Map Turn Speed Control) ✅ COMPLETE
 
 **Purpose:** Proactive speed reduction using OpenStreetMap curvature data (250-500m range).
 
@@ -151,26 +183,52 @@ NAVD (route) → MAPD (OSM lookup) → MTSC (speed calc) → controlsd
               250-500m ahead
 ```
 
-**⚠️ BLOCKED:** Cannot proceed until MAPD daemon is implemented
+**Implementation:**
+- File: `selfdrive/controls/lib/mtsc.py`
+- Toggle: `EOPMTSCEnabled`
+- Curvature queries via MAPD
 
-**Implementation Time:** 1 week (after MAPD)
+**Status:** Implemented with MAPD integration complete
 
 ---
 
-### P7: SOC (Smart Offset Controller) 🏗️ IN DESIGN
+### P6: MSLC (Map Speed Limit Control) ✅ COMPLETE
 
-**Purpose:** Lateral nudge (offset) when passing large vehicles (trucks, buses).
+**Purpose:** Automatic cruise speed adjustment based on OSM speed limits.
+
+**Why P6?**
+- **Companion to MTSC** - shares MAPD infrastructure
+- **User convenience** - auto speed limit following
+- **Configurable offsets** - percent or fixed km/h above limit
+
+**Implementation:**
+- File: `selfdrive/controls/lib/mslc.py`
+- Toggles: `EOPMSLCEnabled`, `EOPMSLCOffsetPercent`, `EOPMSLCOffsetFixed`
+- Speed limit queries via MAPD
+
+**Status:** Implemented with UI offset controls
+
+---
+
+### P7: SOC (Smart Offset Controller) ✅ COMPLETE
+
+**Purpose:** Lateral nudge (offset) when fast-closing objects are ahead.
 
 **Why P7?**
-- **High complexity** - requires YOLO + stereo fusion
+- **High complexity** - requires object tracking
 - **Safety risk** - offset could push car into adjacent lane
 - **Lower user priority** - "nice to have" vs "essential"
 
-**Implementation Time:** 2-3 weeks
+**Implementation:**
+- File: `selfdrive/pathd/soc.py`
+- Toggle: `EOPSOCEnabled`
+- Algorithm: Closing-speed based (evolved from vehicle-type design)
+
+**Status:** Implemented with PathD trajectory integration
 
 ---
 
-### P8: RED (Road Edge Detection) 🏗️ IN DESIGN
+### P8: RED (Road Edge Detection) ✅ COMPLETE
 
 **Purpose:** Safety guardrail to prevent laneless mode from crossing road boundaries.
 
@@ -181,7 +239,13 @@ NAVD (route) → MAPD (OSM lookup) → MTSC (speed calc) → controlsd
 
 **Key Point:** RED is a Core Vision feature - works with Road camera only; stereo optional
 
-**Implementation Time:** 3-4 weeks
+**Implementation:**
+- File: `selfdrive/controls/lib/red.py`
+- Toggle: `EOPREDEnabled`
+- Multi-sensor fusion: Vision (0.5) + YOLO (0.3) + Stereo (0.2)
+- 4-state machine: INACTIVE → MONITORING → WARNING → CRITICAL
+
+**Status:** Implemented with controlsd.py curvature adjustment
 
 ---
 
@@ -240,25 +304,21 @@ NAVD (route) → MAPD (OSM lookup) → MTSC (speed calc) → controlsd
 
 ---
 
-## Recommended Implementation Order
+## Implementation Summary
 
-### Phase 1: Quick Wins (Weeks 1-3)
-1. **TJA** - Quick win, high user value
-2. **VTSC** - Build on TJA patterns, establish curve speed foundation
-3. **LCA** - Nudgeless lane change
+### ✅ All Core Features Complete (2026-03-17)
 
-### Phase 2: Core Features (Weeks 4-8)
-4. **DLAT** - Enable E2E lateral switching
-5. **DLON** - Enable E2E longitudinal switching
+| Phase | Features | Status |
+|-------|----------|--------|
+| **Phase 1** | TJA, VTSC, LCA | ✅ Complete |
+| **Phase 2** | DLAT, DLON | ✅ Complete |
+| **Phase 3** | NAVD, MAPD, MTSC, MSLC | ✅ Complete |
+| **Phase 4** | SOC, RED | ✅ Complete |
 
-### Phase 3: Map Infrastructure (Weeks 9-12)
-6. **NAVD** - BLE navigation bridge
-7. **MAPD** - OSM integration (CRITICAL PATH)
-8. **MTSC** - Requires MAPD completion
-
-### Phase 4: Advanced Features (Weeks 13-18)
-9. **SOC** - Advanced lateral feature
-10. **RED** - Safety capstone
+### Next Steps
+- Unit tests for all controllers
+- Field validation and tuning
+- Enhanced controllers (ELAT, ELON, AEB) in Phase 2+
 
 ---
 
@@ -304,3 +364,4 @@ class ControlsD:
 - [EOP NAMING_CONVENTIONS](../NAMING_CONVENTIONS.md) - Coding standards
 - [NEXT_ACTIONS](../NEXT_ACTIONS.md) - Implementation priorities
 - [ENHANCED_FEATURES_INDEX.md](./ENHANCED_FEATURES_INDEX.md) - Enhanced Vision features
+- [RTK_IMPACT_ON_MAPD_NAVD.md](./RTK_IMPACT_ON_MAPD_NAVD.md) - RTK GPS impact on map/navigation

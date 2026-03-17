@@ -3,7 +3,7 @@
 > **Document Purpose:** Index for EOP Enhanced Vision features requiring stereo pipeline  
 > **Hardware Requirement:** Dual-CSI stereo cameras (stereo_left + stereo_right)  
 > **Stereo Specs:** 3.6mm focal length, 80mm baseline, ~80m effective range  
-> **Last Updated:** 2026-03-15
+> **Last Updated:** 2026-03-17
 
 ---
 
@@ -43,8 +43,6 @@ Enhanced Vision features require the **stereo pipeline** for 3D depth perception
 | **P5** | [AEB](../controllers/enhanced/AEB.md) | Automatic Emergency Braking | 0-100m | ⏳ Design |
 | **P6** | [TLD](./ADDITIONAL_STEREO_FEATURES.md) | Traffic Light Detection | 0-100m | ⏳ Design |
 | **P7** | [RCD](../controllers/enhanced/RCD.md) | Road Condition Detection | 0-100m | ⏳ Design |
-| **P4** | **AEB** | Emergency Braking | 0-100m | ⏳ In Design |
-
 
 ---
 
@@ -267,9 +265,9 @@ Warning → Pre-brake → AEB activation
 - Requires reliable detection at >50m for useful warning time
 - Stereo only works 0-100m
 - At highway speeds, 50m provides only ~1-2s warning
-- Use DLon mode switching instead (vision-based prediction)
+- Use DLON mode switching instead (vision-based prediction)
 
-**Alternative:** Core Vision DLon handles cut-in scenarios via model prediction
+**Alternative:** Core Vision DLON handles cut-in scenarios via model prediction
 
 ### ❌ Object3D (Standalone)
 
@@ -298,7 +296,6 @@ Warning → Pre-brake → AEB activation
 | **Lane detection** | ✅ Yes (8mm camera) | ✅ Better with depth |
 | **Object detection** | ✅ Yes (2D) | ✅ Yes (3D with depth) |
 | **AEB** | ❌ No | ✅ Yes (0-100m only) |
-
 | **Lateral avoidance** | ❌ No | ✅ Yes (ELAT) |
 | **Surface speed adjust** | ❌ No | ✅ Yes (ELON) |
 | **DVR recording** | ❌ No | ✅ Yes (RECORDD) |

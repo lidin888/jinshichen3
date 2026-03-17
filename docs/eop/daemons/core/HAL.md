@@ -13,7 +13,9 @@ The EOP HAL provides a unified, platform-agnostic interface for the system to in
 ### 2.2 Subsystem Abstractions
 1.  **Camera HAL (`common/hardware/rk3588/camera/`):** Unified V4L2 MPLANE driver with software AE and sensor-specific drivers (OX03C10, GC4653).
 2.  **NPU HAL (`common/hardware/rk3588/npu.py`):** Routes inference to RKNN-Toolkit2 Lite or optional PCIe accelerators (AX650N/Hailo-8).
-3.  **GPS HAL (`common/hardware/rk3588/gps.py`):** Manages serial communication via UART7 and hardware reset pins.
+3.  **GPS HAL:**
+    - **RK3588:** `common/hardware/rk3588/gps.py` - NEO-M8U via UART7 (GPIO4)
+    - **RK3576:** `common/hardware/rk3576/gps.py` - ZED-F9P RTK via UART1 (GPIO0)
 4.  **GPIO HAL (`common/hardware/rk3588/gpio.py`):** High-performance V1 Event API for hardware interrupts (IMU_INT).
 
 ### 2.3 CI/CD & Testing
@@ -32,7 +34,8 @@ The EOP HAL provides a unified, platform-agnostic interface for the system to in
 | Unified Platform | ✅ Done | Auto-detection for RK3588 variants. |
 | Camera HAL | ✅ Done | V4L2 MPLANE + sensor drivers. |
 | NPU HAL | ✅ Done | RKNN-Toolkit2 Lite integration. |
-| GPS HAL | ✅ Done | UART7 + hardware reset management. |
+| GPS HAL (RK3588) | ✅ Done | NEO-M8U on UART7 (GPIO4). |
+| GPS HAL (RK3576) | 🏗️ Design | ZED-F9P on UART1 (GPIO0) with RTK. |
 | GPIO HAL | ✅ Done | High-performance V1 Event API. |
 | Mock Hardware | ✅ Done | Support for `CI=1` and developer PCs. |
 | Watchdog Sync | ✅ Done | Hardware-level reset integration. |

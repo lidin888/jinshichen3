@@ -564,8 +564,9 @@ class DesireHelper:
 | Design Document | ✅ Complete | This document |
 | Gap evaluation logic | ✅ Complete | Time-based algorithm |
 | Lane width calculation | ✅ Complete | FrogPilot-style |
-| Core Implementation | ⏳ Ready | `desire_helper.py` modifications |
-| desire_helper integration | ⏳ Ready | Modification plan defined |
+| Core Implementation | ✅ Complete | `desire_helper.py` modified |
+| BSM Integration | ✅ Complete | Vehicle CAN signals used |
+| UI Toggles | ✅ Complete | Gap/BSM toggles in eop_panel.cc |
 | Unit Tests | ⏳ Pending | Test scenarios defined |
 | Documentation | ✅ Complete | This document |
 

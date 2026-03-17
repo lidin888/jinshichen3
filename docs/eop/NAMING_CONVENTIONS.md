@@ -170,7 +170,7 @@ PythonProcess("camerad", "system.v4l2d.v4l2d", driverview)
 
 ## 6. Controllers vs Daemons
 
-A common source of confusion: **DLat, DLon, ALCC, SOC, RED** are NOT daemons. They are **controllers** that run *inside* `controlsd`.
+A common source of confusion: **DLAT, DLON, ALCC, SOC, RED** are NOT daemons. They are **controllers** that run *inside* `controlsd`.
 
 ### Key Differences
 
@@ -220,8 +220,8 @@ selfdrive/controls/lib/
 
 | Controller | Module | Status |
 |------------|--------|--------|
-| DLat | `selfdrive/controls/lib/dlat.py` | 🏗️ Planned |
-| DLon | `selfdrive/controls/lib/dlon.py` | 🏗️ Planned |
+| DLAT | `selfdrive/controls/lib/dlat.py` | ✅ Implemented |
+| DLON | `selfdrive/controls/lib/dlon.py` | ✅ Implemented |
 
 ---
 
@@ -232,8 +232,8 @@ selfdrive/controls/lib/
 | Feature | Doc File | Code Location | Description |
 |---------|----------|---------------|-------------|
 | **ALCC** | `ALCC.md` | `controlsd` | Always-On Lateral Centering Control |
-| **DLat** | `DLAT.md` | `controls/lib` | Dynamic Lateral Profile switching |
-| **DLon** | `DLON.md` | `longitudinal_planner` | Dynamic Longitudinal Profile switching |
+| **DLAT** | `DLAT.md` | `controls/lib` | Dynamic Lateral Profile switching |
+| **DLON** | `DLON.md` | `longitudinal_planner` | Dynamic Longitudinal Profile switching |
 | **SOC** | `SOC.md` | `pathd/soc.py` | Smart Offset Control (truck nudge) |
 | **RED** | `RED.md` | `controls/lib` | Road Edge Detection guardrail |
 | **VTSC** | `VTSC.md` | `longitudinal_planner` | Vision Turn Speed Control (0-250m) |
@@ -367,5 +367,5 @@ Is it a standalone process?
 | Class-D Pattern | ✅ Done | Unified daemon class structure. |
 | File Naming (*d.py) | ✅ Done | Standardized background services. |
 | Doc Naming (CAPS_D) | ✅ Done | Verified for all EOP daemons. |
-| Controller Distinction | ✅ Done | DLat/DLon/SOC clearly decoupled from daemons. |
+| Controller Distinction | ✅ Done | DLAT/DLON/SOC clearly decoupled from daemons. |
 | Audit (2026-03-15) | ✅ Done | All current EOP files comply with standards. |

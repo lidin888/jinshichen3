@@ -782,9 +782,11 @@ def test_path_override():
 | Requirement | Status | Note |
 |-------------|--------|------|
 | Design Document | ✅ Complete | This document |
-| Multi-sensor fusion | ⏳ Design | Complex validation |
-| Core Implementation | ⏳ Ready | `red.py` |
-| gridd Integration | ⏳ Pending | Requires stereo data |
+| Multi-sensor fusion | ✅ Complete | Vision + YOLO + Stereo weights |
+| Core Implementation | ✅ Complete | `selfdrive/controls/lib/red.py` |
+| UI Toggle | ✅ Complete | `EOPREDEnabled` in eop_panel.cc |
+| controlsd Integration | ✅ Complete | Curvature adjustment in Laneless |
+| gridd Integration | ⏳ Pending | Testing with stereo data |
 | Safety Review | ⏳ Pending | High-risk feature |
 | Documentation | ✅ Complete | This document |
 

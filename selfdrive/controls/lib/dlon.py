@@ -169,9 +169,9 @@ class DLON:
     """Update parameters periodically (every 1 second)."""
     current_time = time.monotonic()
     if current_time - self.last_param_update >= 1.0:
-      self.enabled = self.params.get_bool("EOPDLonEnabled")
+      self.enabled = self.params.get_bool("EOPDLONEnabled")
       try:
-        mode_str = self.params.get("EOPDLonMode")
+        mode_str = self.params.get("EOPDLONMode")
         if mode_str == b"Chill":
           self.mode = DLONMode.CHILL
         elif mode_str == b"Experimental":

@@ -328,7 +328,7 @@ class MapD:
 
 
 def main():
-  mapd = MapDD()
+  mapd = MapD()
   mapd.run()
 
 

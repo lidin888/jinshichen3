@@ -592,11 +592,13 @@ def test_smoothing():
 | Requirement | Status | Note |
 |-------------|--------|------|
 | Design Document | ✅ Complete | This document |
-| Core Implementation | ⏳ Ready | `lateral_offset.py` |
-| gridd Integration | ⏳ Pending | Requires YOLO + stereo data |
+| Core Implementation | ✅ Complete | `pathd/soc.py` (closing-speed based) |
+| PathD Integration | ✅ Complete | Integrated in trajectory planning |
 | Unit Tests | ⏳ Pending | Test scenarios defined |
 | Safety Review | ⏳ Pending | High-risk feature |
 | Documentation | ✅ Complete | This document |
+
+**Note:** Implementation uses closing-speed based detection rather than vehicle-type detection. This approach is more practical as it responds to actual collision risk rather than object classification.
 
 ---
 

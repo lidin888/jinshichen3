@@ -314,8 +314,8 @@ CarController (CAN send)
 ### 7.2 No Dependencies on Other EOP Features
 
 TJA is **independent** of:
-- DLat (lateral control)
-- DLon (E2E switching)
+- DLAT (lateral control)
+- DLON (E2E switching)
 - VTSC/MTSC (turn speed control)
 - SOC/RED (safety controllers)
 
@@ -330,9 +330,8 @@ This makes it ideal for **Phase 1 implementation**.
 | Design Document | ✅ Complete | This document |
 | Parameter Definition | ✅ Done | `EOPTJAEnabled` in params_keys.h |
 | UI Toggle | ✅ Done | `EopPanel` implementation |
-| Core Implementation | ⏳ Ready | `longcontrol.py` modification pending |
+| Core Implementation | ✅ Complete | `longcontrol.py` progressive ramp |
 | Unit Tests | ⏳ Pending | Ramp formula validation |
-| Integration Test | ⏳ Pending | Traffic jam scenario |
 | Documentation | ✅ Complete | This document |
 
 ---

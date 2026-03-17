@@ -170,7 +170,7 @@ class NNLateralControl:
 - ❌ **Hardware dependent** - NPU/GPU for model inference
 - ❌ **Hard to debug** - NN decisions not interpretable
 
-**Verdict:** Wrong focus - NNLC enhances control, DLat needs to select mode.
+**Verdict:** Wrong focus - NNLC enhances control, DLAT needs to select mode.
 
 ---
 
@@ -219,7 +219,7 @@ class ConditionalExperimental:
 
 ### 3.3 Comparison Summary
 
-| Aspect | Sunnypilot NNLC | FrogPilot CEM | **EOP DLat** |
+| Aspect | Sunnypilot NNLC | FrogPilot CEM | **EOP DLAT** |
 |--------|-----------------|---------------|--------------|
 | **Primary Function** | Control enhancement | Mode trigger | Mode selection |
 | **Switching Logic** | N/A | Rule-based | Confidence-based |
@@ -343,7 +343,7 @@ class DLAT:
         
     def _get_initial_mode(self) -> DLatMode:
         """Get initial mode from params."""
-        mode_str = self.params.get("EOPDLatMode", encoding='utf-8')
+        mode_str = self.params.get("EOPDLATMode", encoding='utf-8')
         try:
             return DLatMode(mode_str)
         except ValueError:
@@ -591,7 +591,7 @@ class ControlsD:
 
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
-| `EOPDLatMode` | String | `"Auto"` | Mode: "Auto", "Laneful", "Laneless" |
+| `EOPDLATMode` | String | `"Auto"` | Mode: "Auto", "Laneful", "Laneless" |
 | `EOPDLPCurvesEnabled` | Bool | `0` | Allow Auto to switch to Laneless for tight curves |
 
 ---
@@ -703,8 +703,9 @@ CarController
 |-------------|--------|------|
 | Design Document | ✅ Complete | This document |
 | State Machine Design | ✅ Complete | 3-state with hysteresis |
-| Parameter Definition | ✅ Complete | `EOPDLatMode`, `EOPDLPCurvesEnabled` |
-| Core Implementation | ⏳ Ready | `dlat.py` |
+| Parameter Definition | ✅ Complete | `EOPDLATMode`, `EOPDLPCurvesEnabled` |
+| Core Implementation | ✅ Complete | `selfdrive/controls/lib/dlat.py` |
+| controlsd Integration | ✅ Complete | Laneful/Laneless switching |
 | Unit Tests | ⏳ Pending | Test scenarios defined |
 | Documentation | ✅ Complete | This document |
 

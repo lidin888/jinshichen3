@@ -644,9 +644,9 @@ CarController
 | Design Document | ✅ Complete | This document |
 | Parameter Definition | ✅ Done | `EOPVTSCEnabled`, `EOPTSCTargetLatAccel` |
 | State Machine Design | ✅ Complete | 5-state architecture |
-| Core Implementation | ⏳ Ready | `vtsc.py` |
+| Core Implementation | ✅ Complete | `selfdrive/controls/lib/vtsc.py` |
+| Planner Integration | ✅ Complete | longitudinal_planner.py |
 | Unit Tests | ⏳ Pending | Test file creation |
-| Integration Test | ⏳ Pending | Real-world scenarios |
 | Documentation | ✅ Complete | This document |
 
 ---

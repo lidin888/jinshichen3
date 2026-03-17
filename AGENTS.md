@@ -213,7 +213,7 @@ All new parameters MUST use the `EOP` prefix to avoid collisions with upstream:
 
 ```cpp
 {"EOPLatALCC", {PERSISTENT, BOOL, "1"}},
-{"EOPDLonEnabled", {PERSISTENT, BOOL, "0"}},
+{"EOPDLONEnabled", {PERSISTENT, BOOL, "0"}},
 {"EOPVTSCEnabled", {PERSISTENT, BOOL, "0"}},
 ```
 
@@ -279,9 +279,9 @@ PCIe accelerators (optional) are auto-detected:
 | Parameter | Default | Description |
 |-----------|---------|-------------|
 | `EOPLatALCC` | 1 | Always-On Lateral Centering Control |
-| `EOPDLatMode` | Auto | Dynamic Lateral strategy (Auto/Laneful/Laneless) |
-| `EOPDLonEnabled` | 0 | Dynamic Longitudinal profile |
-| `EOPDLonMode` | Chill | DLon personality (Chill/Standard/Aggressive) |
+| `EOPDLATMode` | Auto | Dynamic Lateral strategy (Auto/Laneful/Laneless) |
+| `EOPDLONEnabled` | 0 | Dynamic Longitudinal profile |
+| `EOPDLONMode` | Chill | DLon personality (Chill/Standard/Aggressive) |
 | `EOPSOCControllerEnabled` | 1 | Safety Override for Cut-ins |
 | `EOPRedControllerEnabled` | 1 | Road Edge Detection guardrail |
 | `EOPVTSCEnabled` | 0 | Vision Turn Speed Control (0-250m) |

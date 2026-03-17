@@ -49,9 +49,9 @@ EOPTripLifetimeEngagementRatio
 
 | Metric | Source | Unit | Update Rate |
 |--------|--------|------|-------------|
-| **Distance** | `vEgo` integration | meters | 20 Hz (subsampled to 1 Hz) |
+| **Distance** | `vEgo` integration | meters | 1 Hz |
 | **Onroad Time** | `IsOnroad` state | seconds | Event-based |
-| **Engaged Time** | `controlsState.enabled` | seconds | 20 Hz |
+| **Engaged Time** | `controlsState.enabled` | seconds | 1 Hz |
 | **Drive Count** | Drive detection | count | Event-based |
 | **Engagement Ratio** | `engaged_time / onroad_time` | percentage | Calculated on read |
 
@@ -222,12 +222,12 @@ def update_daily_stats(self, distance: float, onroad_time: float,
     self._cleanup_old_daily_stats()
 ```
 
-### 4.4 Main Loop (20 Hz)
+### 4.4 Main Loop (1 Hz)
 
 ```python
 def run(self):
     """Main daemon loop."""
-    self.rk = Ratekeeper(20, print_delay_threshold=None)
+    self.rk = Ratekeeper(1.0, print_delay_threshold=None)
     
     while self.running:
         # Process messages
@@ -235,7 +235,7 @@ def run(self):
             self.process_msg(msg)
         
         # Periodic persistence (every 5 seconds)
-        if self.rk.frame % (20 * 5) == 0:
+        if self.rk.frame % 5 == 0:
             self.persist_stats()
         
         self.rk.keep_time()
@@ -280,7 +280,7 @@ FrogPilot embeds trip tracking within the main control loop, while EOP uses a de
 | Aspect | sunnypilot | frogpilot | EOP Decision |
 |--------|------------|-----------|--------------|
 | **Architecture** | Dedicated module | Embedded in controls | **Dedicated daemon** (TripD) |
-| **Update Rate** | 1 Hz | Variable | **20 Hz** (for accuracy) |
+| **Update Rate** | 1 Hz | Variable | **1 Hz** (sufficient for statistics) |
 | **Persistence** | Every 5 sec | Every drive | **Every 5 sec during drive** |
 | **Daily Stats** | ✅ Yes | ❌ No | **✅ Yes** (rolling 7-day) |
 | **Trip A/B** | ✅ Yes | ✅ Yes | **✅ Yes** |
@@ -384,13 +384,14 @@ def test_drive_detection():
 
 | Requirement | Status | Note |
 |-------------|--------|------|
-| Distance Integration | 🏗️ Architecture | Trapezoidal method specified |
-| Time Tracking | 🏗️ Architecture | Onroad/engaged separation |
-| Drive Detection | 🏗️ Architecture | State machine defined |
-| Daily Stats | 🏗️ Architecture | 7-day rolling window |
-| Trip A/B | ✅ UI Exists | drive_stats.cc implements UI |
-| Parameter Persistence | 🏗️ Architecture | 5-second interval |
-| Engagement Ratio | 🏗️ Architecture | Calculation method defined |
+| Distance Integration | ✅ Complete | Velocity integration at 1 Hz |
+| Time Tracking | ✅ Complete | Onroad/engaged separation |
+| Drive Detection | ✅ Complete | State machine (5s start, 60s stop) |
+| Daily Stats | ✅ Complete | 7-day rolling window |
+| Trip A/B | ✅ Complete | Resettable trip meters |
+| Parameter Persistence | ✅ Complete | 5-second interval |
+| Engagement Ratio | ✅ Complete | Real-time calculation |
+| Core Implementation | ✅ Complete | `selfdrive/tripd/tripd.py` |
 | Unit Tests | ⏳ Pending | Test cases defined |
 | UI Integration | ✅ Done | DriveStats widget complete |
 

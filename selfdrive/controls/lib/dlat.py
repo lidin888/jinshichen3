@@ -63,7 +63,7 @@ class DLAT:
   def _load_params(self):
     """Load DLAT parameters."""
     try:
-      mode_str = self.params.get("EOPDLatMode")
+      mode_str = self.params.get("EOPDLATMode")
       if mode_str == b"Laneful":
         self.mode = DLATMode.laneful
       elif mode_str == b"Laneless":

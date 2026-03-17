@@ -55,11 +55,23 @@ void EopPanel::add_lateral_toggles() {
              "positioning.\nDisabled by default for upstream compatibility."),
       },
       {
-          "EOPRedControllerEnabled",
+          "EOPREDEnabled",
           tr("Road Edge Detection (RED)"),
           tr("Advanced road edge detection for enhanced lane keeping "
-             "safety.\nUses stereo vision for precise edge "
-             "localization.\nDisabled by default for upstream compatibility."),
+             "safety.\nUses multi-sensor fusion (vision + YOLO + stereo).\n"
+             "Only active in Laneless mode."),
+      },
+      {
+          "EOPLCAGapEvalEnabled",
+          tr("LCA Gap Evaluation"),
+          tr("Only change lanes when safe gap detected using radar/vision.\n"
+             "Evaluates gap size and closing speed before lane change."),
+      },
+      {
+          "EOPLCABSMEnabled",
+          tr("LCA Use Vehicle BSM"),
+          tr("Use vehicle's blind spot monitoring if available.\n"
+             "Integrates CAN BSM signals with camera-based detection."),
       },
       {
           "EOPAutoLaneChange",
@@ -84,7 +96,7 @@ void EopPanel::add_lateral_toggles() {
          "\nDisengage - fully release ALCC when braking."),
       "", {tr("Maintain"), tr("Pause"), tr("Disengage")});
   auto dlat_mode_control = new ButtonParamControl(
-      "EOPDLatMode", QString::fromUtf8("　") + tr("Dynamic Lateral Profile"),
+      "EOPDLATMode", QString::fromUtf8("　") + tr("Dynamic Lateral Profile"),
       tr("Select which lane planner to run:"
          "\nLaneful - always use lane lines."
          "\nAuto - switch automatically using DLat heuristics."
@@ -209,6 +221,50 @@ void EopPanel::add_enhanced_perception_toggles() {
   }
 }
 
+void EopPanel::add_enhanced_controllers_section() {
+  bool has_stereo = params.getBool("EOPStereoEnabled");
+
+  addItem(new LabelControl(QString::fromUtf8("🔮 ") + tr("Enhanced Controllers (Stereo Required)"), ""));
+
+  if (!has_stereo) {
+    addItem(new LabelControl(tr("Stereo cameras not detected. Enhanced features unavailable."), ""));
+  }
+
+  // ELAT Toggle
+  auto elat_toggle = new ParamControl(
+      "EOPELATEnabled",
+      tr("Enhanced Lateral (ELAT)"),
+      tr("Stereo-based lateral obstacle avoidance.\n"
+         "Uses 3D depth to detect and avoid obstacles in adjacent lanes."),
+      "", this);
+  elat_toggle->setEnabled(has_stereo);
+  addItem(elat_toggle);
+  toggles["EOPELATEnabled"] = elat_toggle;
+
+  // ELON Toggle
+  auto elon_toggle = new ParamControl(
+      "EOPELONEnabled",
+      tr("Enhanced Longitudinal (ELON)"),
+      tr("Stereo-based surface-aware speed control.\n"
+         "Detects road surface conditions and adjusts speed accordingly."),
+      "", this);
+  elon_toggle->setEnabled(has_stereo);
+  addItem(elon_toggle);
+  toggles["EOPELONEnabled"] = elon_toggle;
+
+  // AEB Toggle (with warning)
+  auto aeb_toggle = new ParamControl(
+      "EOPAEBEnabled",
+      tr("Automatic Emergency Braking (AEB)"),
+      tr("⚠️ SAFETY-CRITICAL: Requires extensive testing.\n"
+         "Stereo-based emergency braking for urban environments.\n"
+         "Disabled by default - enable only after validation."),
+      "", this);
+  aeb_toggle->setEnabled(has_stereo);
+  addItem(aeb_toggle);
+  toggles["EOPAEBEnabled"] = aeb_toggle;
+}
+
 void EopPanel::add_longitudinal_toggles() {
   std::vector<std::tuple<QString, QString, QString>> toggle_defs{
       {
@@ -223,7 +279,7 @@ void EopPanel::add_longitudinal_toggles() {
              "more information."),
       },
       {
-          "EOPDLonEnabled",
+          "EOPDLONEnabled",
           tr("Dynamic Longitudinal Profile (DLon)"),
           tr("Intelligently switch between Chill and Experimental "
              "longitudinal modes on the fly."),
@@ -257,6 +313,11 @@ void EopPanel::add_longitudinal_toggles() {
              "safety."),
       },
       {
+          "EOPMSLCEnabled",
+          tr("Map Speed Limit Control (MSLC)"),
+          tr("Automatically adjust speed based on posted speed limits from OSM."),
+      },
+      {
           "EOPTJAEnabled",
           tr("Traffic Jam Assist Ramp"),
           tr("Limit acceleration after every stop to keep gaps tight.\nCapped "
@@ -277,7 +338,7 @@ void EopPanel::add_longitudinal_toggles() {
     if (param == "EOPLonExtRadar" && !vehicle_has_radar_unavailable) {
       continue;
     }
-    if (param == "EOPDLonEnabled" && !vehicle_has_long_ctrl) {
+    if (param == "EOPDLONEnabled" && !vehicle_has_long_ctrl) {
       continue;
     }
 
@@ -307,6 +368,31 @@ void EopPanel::add_longitudinal_toggles() {
          "Range: 2–20 minutes, adjustable in 2-minute increments."),
       "", 2, 20, 2, tr(" min"), tr(""));
   addItem(tja_hold_control);
+
+  // MSLC Offset Controls
+  auto mslc_offset_pct = new ParamSpinBoxControl(
+      "EOPMSLCOffsetPercent",
+      QString::fromUtf8("　") + tr("MSLC Offset (%):"),
+      tr("Percentage above posted speed limit.\n0 = Exact limit, 10 = 10% above."),
+      "", 0, 20, 1, tr("%"), tr(""));
+  addItem(mslc_offset_pct);
+
+  auto mslc_offset_fixed = new ParamSpinBoxControl(
+      "EOPMSLCOffsetFixed",
+      QString::fromUtf8("　") + tr("MSLC Fixed Offset:"),
+      tr("Fixed km/h above posted speed limit."),
+      "", 0, 20, 1, tr(" km/h"), tr(""));
+  addItem(mslc_offset_fixed);
+
+  // Navigation Source Selector
+  auto nav_source = new ButtonParamControl(
+      "EOPNavSource", QString::fromUtf8("　") + tr("Navigation Source"),
+      tr("Select navigation provider for route data.\n"
+         "None - Disable navigation.\n"
+         "HERE - Use HERE WeGo app.\n"
+         "Mapbox - Use Mapbox navigation."),
+      "", {tr("None"), tr("HERE"), tr("Mapbox")});
+  addItem(nav_source);
 
   // If no toggles were added, hide the label
   if (!has_toggle && label) {
@@ -471,6 +557,7 @@ EopPanel::EopPanel(SettingsWindow *parent) : ListWidget(parent) {
   add_lateral_toggles();
   add_longitudinal_toggles();
   add_enhanced_perception_toggles();
+  add_enhanced_controllers_section();
   add_ui_toggles();
   add_device_toggles();
   add_recording_controls();
@@ -495,9 +582,9 @@ void EopPanel::updateStates() {
   // do fs_watch here
   fs_watch->addParam("EOPLatLCASpeed");
   fs_watch->addParam("EOPLonExtRadar");
-  fs_watch->addParam("EOPDLonEnabled");
-  fs_watch->addParam("EOPDLonMode");
-  fs_watch->addParam("EOPDLatMode");
+  fs_watch->addParam("EOPDLONEnabled");
+  fs_watch->addParam("EOPDLONMode");
+  fs_watch->addParam("EOPDLATMode");
   fs_watch->addParam("EOPVTSCEnabled");
   fs_watch->addParam("EOPMTSCEnabled");
   fs_watch->addParam("EOPMapdEnabled");
@@ -534,6 +621,22 @@ void EopPanel::updateStates() {
   fs_watch->addParam("EOPMinimumLaneWidth");
   fs_watch->addParam("EOPOneLaneChange");
   fs_watch->addParam("EOPUIDisplayMode");
+
+  // Add MSLC and navigation parameters
+  fs_watch->addParam("EOPMSLCEnabled");
+  fs_watch->addParam("EOPMSLCOffsetPercent");
+  fs_watch->addParam("EOPMSLCOffsetFixed");
+  fs_watch->addParam("EOPNavSource");
+
+  // Add enhanced controllers parameters
+  fs_watch->addParam("EOPELATEnabled");
+  fs_watch->addParam("EOPELONEnabled");
+  fs_watch->addParam("EOPAEBEnabled");
+
+  // Add LCA additional parameters
+  fs_watch->addParam("EOPLCAGapEvalEnabled");
+  fs_watch->addParam("EOPLCABSMEnabled");
+  fs_watch->addParam("EOPREDEnabled");
 }
 
 void EopPanel::expandToggleDescription(const QString &param) {

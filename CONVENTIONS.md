@@ -15,7 +15,7 @@ To ensure zero collisions with upstream `openpilot` and maintain professional mo
 
 *   **The "EOP" Prefix:** 
     *   **REQUIRED** for: Any new key in `common/params_keys.h`, environment variables, custom cereal services, and UI components.
-    *   **Examples:** `EOPDLonEnabled`, `EOPRecordSnap`, `EOPMapdEnabled`.
+    *   **Examples:** `EOPDLONEnabled`, `EOPRecordSnap`, `EOPMapdEnabled`.
 *   **Local Code:** Do NOT prefix internal local variables or private methods with `eop_` unless they are explicitly exported for external use.
 
 ## 3. Casing Standards

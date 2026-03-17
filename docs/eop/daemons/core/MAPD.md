@@ -33,6 +33,8 @@ MAPD provides long-range geometric context to the ADAS pipeline by processing Op
 
 **Conclusion:** MAPD is a Core Vision feature - works with GPS alone.
 
+**RTK GPS Enhancement:** With ZED-F9P RTK (~2cm accuracy), MAPD achieves lane-level map matching. See [RTK impact analysis](../../features/RTK_IMPACT_ON_MAPD_NAVD.md) for details.
+
 ---
 
 ## 3. Reference Implementation Analysis
@@ -492,6 +494,9 @@ def update(self, map_data, v_ego):
 | `EOPMapdEnabled` | Bool | `0` | Master toggle |
 | `EOPMapdCacheSize` | Int | `1000` | Max cached locations |
 | `EOPMapdMaxAge` | Int | `30` | Cache max age (days) |
+| `EOPMapdRtkPrecision` | Bool | `1` | Use high-precision geohash with RTK |
+| `EOPMapdAccuracyThresholdRtk` | Float | `0.1` | RTK accuracy threshold (10cm) |
+| `EOPMapdAccuracyThresholdStandard` | Float | `10.0` | Standard GPS threshold (10m) |
 
 ---
 
@@ -499,12 +504,12 @@ def update(self, map_data, v_ego):
 
 | Requirement | Status | Note |
 |-------------|--------|------|
-| OSM Overpass integration | ✅ Design | Query patterns defined |
-| Curvature calculation | ✅ Design | Algorithm defined |
-| Offline caching | ✅ Design | Geohash-based caching |
-| MTSC integration | ✅ Design | Data flow defined |
-| Core Implementation | ⏳ Ready | `mapd.py` pending |
-| Cache database | ⏳ Pending | SQLite setup |
+| OSM Overpass integration | ✅ Complete | `osm_client.py` |
+| Curvature calculation | ✅ Complete | `curvature_calc.py` |
+| Offline caching | ✅ Complete | `geohash_cache.py` (SQLite) |
+| MTSC integration | ✅ Complete | Curvature queries working |
+| Core Implementation | ✅ Complete | `system/mapd/mapd.py` |
+| Cache database | ✅ Complete | SQLite geohash-based |
 | Documentation | ✅ Complete | This document |
 
 ---
@@ -513,4 +518,5 @@ def update(self, map_data, v_ego):
 
 - [NAVD.md](./NAVD.md) - Navigation Daemon (route provider)
 - [MTSC.md](../../controllers/core/MTSC.md) - Map Turn Speed Control (consumer)
+- [RTK_IMPACT_ON_MAPD_NAVD.md](../../features/RTK_IMPACT_ON_MAPD_NAVD.md) - **RTK GPS impact analysis**
 - [FrogPilot speed_limit_filler.py](/FrogPilot/frogpilot/system/speed_limit_filler.py) - Reference

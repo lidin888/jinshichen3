@@ -18,6 +18,7 @@
 | **NPU** | `/sys/class/devfreq/*.npu` | Same | ✅ Ubuntu |
 | **Camera** | V4L2 `/dev/video*` | Same | ✅ Ubuntu |
 | **UART** | `/dev/ttyS*`, `/dev/ttyUSB*` | Same | ✅ Ubuntu |
+| **GPS RTK** | ZED-F9P + EC25 NTRIP | N/A | ✅ Ubuntu CDC-ACM |
 | **I2C** | `/dev/i2c-*` | Same | ✅ Ubuntu |
 | **SPI** | `/dev/spidev*` | Same | ✅ Ubuntu |
 
@@ -118,7 +119,95 @@ RK3576 GPIO0_B7 = (0 * 32) + (1 * 8) + 7 = 15
 
 ---
 
-## 4. UART Pin Differences
+## 4. GPS RTK Implementation
+
+### ZED-F9P + EC25 Architecture (RK3576)
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│              RTK GPS ARCHITECTURE (RK3576)                       │
+├─────────────────────────────────────────────────────────────────┤
+│                                                                  │
+│  ┌───────────────┐      ┌───────────────┐      ┌─────────────┐ │
+│  │  NTRIP Caster │◄────►│   EC25 4G     │◄────►│  RK3576     │ │
+│  │  (Internet)   │      │  USB CDC-ACM  │      │  NTRIP Client│ │
+│  └───────────────┘      └───────────────┘      └──────┬──────┘ │
+│                                                        │        │
+│                              RTCM 3.x corrections     │        │
+│                              (USB /dev/ttyUSB*)       │        │
+│                                                        ▼        │
+│                                               ┌─────────────┐  │
+│                                               │  UART1      │  │
+│                                               │  /dev/ttyS1 │  │
+│                                               │  115200 baud│  │
+│                                               └──────┬──────┘  │
+│                                                      │          │
+│                                               UBX/NMEA/RTCM     │
+│                                                      │          │
+│                                                      ▼          │
+│                                               ┌─────────────┐  │
+│                                               │ ZED-F9P-04B │  │
+│                                               │ RTK Solution│  │
+│                                               │  ~2cm acc   │  │
+│                                               └─────────────┘  │
+│                                                                  │
+│  Debug Console: UART0 /dev/ttyS0 (preserved)                    │
+│                                                                  │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+### Required Drivers
+
+```bash
+# USB Serial for EC25 modem
+sudo modprobe usbserial
+sudo modprobe cdc_acm
+
+# Verify EC25 enumeration
+ls -la /dev/ttyUSB*   # Should show ttyUSB0-3
+
+# ZED-F9P UART (no driver needed - standard 8250)
+stty -F /dev/ttyS1 115200 cs8 -cstopb -parenb
+```
+
+### NTRIP Client Setup
+
+```python
+# system/ubloxd/ec25_ntrip.py
+# Runs as thread in pigeond, connects to NTRIP caster via EC25
+
+NTRIP_CASTER = "rtk2go.com"      # Free public caster
+NTRIP_PORT = 2101
+MOUNTPOINT = "YOUR_MOUNTPOINT"   # Local base station
+USERNAME = "your_email"          # rtk2go registration
+PASSWORD = "your_password"
+```
+
+### UART Baud Rate Negotiation
+
+**ZED-F9P Factory Default:** 38400 baud  
+**Operating Rate:** 115200 baud
+
+```python
+# Initialization sequence (required)
+def init_zedf9p():
+    # 1. Open at factory default
+    ser = serial.Serial('/dev/ttyS1', 38400)
+    
+    # 2. Send UBX-CFG-PRT to set 115200
+    ser.write(ubx_cfg_prt_115200)
+    time.sleep(0.1)
+    
+    # 3. Reopen at operating rate
+    ser.close()
+    ser = serial.Serial('/dev/ttyS1', 115200)
+    
+    return ser
+```
+
+---
+
+## 5. UART Pin Differences
 
 ### RK3588 UART
 

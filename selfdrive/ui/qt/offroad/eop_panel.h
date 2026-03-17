@@ -25,6 +25,7 @@ private:
   void add_lateral_toggles();
   void add_longitudinal_toggles();
   void add_enhanced_perception_toggles();
+  void add_enhanced_controllers_section();
   void add_recording_controls();
   void add_ui_toggles();
   void add_device_toggles();

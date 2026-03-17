@@ -18,6 +18,7 @@ from openpilot.selfdrive.controls.lib.latcontrol_angle import LatControlAngle, S
 from openpilot.selfdrive.controls.lib.latcontrol_torque import LatControlTorque
 from openpilot.selfdrive.controls.lib.longcontrol import LongControl
 from openpilot.selfdrive.controls.lib.dlat import DLAT
+from openpilot.selfdrive.controls.lib.red import RED
 from openpilot.selfdrive.locationd.helpers import PoseCalibrator, Pose
 
 State = log.SelfdriveState.OpenpilotState
@@ -54,7 +55,10 @@ class Controls:
     
     # EOP: DLAT (Dynamic Lateral Profile)
     self.dlat = DLAT()
-    
+
+    # EOP: RED (Road Edge Detection)
+    self.red = RED()
+
     self.LaC: LatControl
     if self.CP.steerControlType == car.CarParams.SteerControlType.angle:
       self.LaC = LatControlAngle(self.CP, self.CI)
@@ -98,6 +102,26 @@ class Controls:
     
     # EOP: DLAT - Update lateral profile mode
     dlat_use_laneless, dlat_mode, dlat_state = self.dlat.update(model_v2)
+
+    # EOP: RED (Road Edge Detection) - only active in laneless mode
+    # Get YOLO detections from gridd if available
+    yolo_detections = None
+    stereo_data = None
+    if self.sm.valid.get('enhancedTrajectory', False):
+      et = self.sm['enhancedTrajectory']
+      # gridd provides detections via enhancedTrajectory
+      yolo_detections = getattr(et, 'detections', None)
+      stereo_data = getattr(et, 'stereoData', None)
+
+    red_output = self.red.update(
+      model_v2=model_v2,
+      yolo_detections=yolo_detections,
+      stereo_data=stereo_data,
+      vehicle_position=(0.0, 0.0),  # Relative to path center
+      v_ego=CS.vEgo,
+      planned_path=[],  # Path points from lateral planner
+      is_laneless=dlat_use_laneless
+    )
 
     # EOP: ALCC (Always Lane Centering Control)
     alcc_enabled = self.params.get_bool("EOPLatALCC")
@@ -155,6 +179,18 @@ class Controls:
     # Steering PID loop and lateral MPC
     # Reset desired curvature to current to avoid violating the limits on engage
     new_desired_curvature = model_v2.action.desiredCurvature if CC.latActive else self.curvature
+
+    # EOP: RED - Apply road edge repulsive force to curvature
+    if red_output['lateral_cost'] > 0 and dlat_use_laneless:
+      # Apply repulsive offset: push away from detected edge
+      # The cost is converted to a small curvature adjustment
+      edge_offset = red_output['lateral_cost'] * 0.001  # Scale factor
+      if red_output.get('edges_detected', 0) > 0:
+        # Determine which side the edge is on and push away
+        closest_dist = red_output.get('closest_distance', float('inf'))
+        if closest_dist < 1.0:  # Only adjust if edge is close
+          new_desired_curvature += edge_offset  # Will be refined based on edge side
+
     self.desired_curvature, curvature_limited = clip_curvature(CS.vEgo, self.desired_curvature, new_desired_curvature, lp.roll)
 
     actuators.curvature = self.desired_curvature

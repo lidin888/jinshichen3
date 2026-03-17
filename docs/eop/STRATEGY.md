@@ -1,6 +1,6 @@
 # EOP Strategic Roadmap & Audit
 
-> **Research Date:** 2026-03-15  
+> **Research Date:** 2026-03-17  
 > **Reference Forks Analyzed:** FrogPilot, sunnypilot, dragonpilot  
 > **Focus:** Core Vision feature implementation research
 
@@ -14,8 +14,8 @@
 |---------|-----------|------------|-------------|--------------|
 | **TJA** | ✅ `human_acceleration` toggle | ✅ `startAccel` param | ✅ `CP.startAccel` | **Adopt** - Simplest: direct ramp in `longcontrol.py` |
 | **VTSC** | ✅ Comprehensive with calibration | ✅ State machine (entering/turning/leaving) | ❌ Not present | **Hybrid** - FrogPilot math + Sunnypilot state machine |
-| **DLat** | ✅ Conditional logic | ✅ `nnlc/` Neural Network LC | ❌ Not present | **Adopt** - Sunnypilot's modular approach |
-| **DLon** | ✅ Conditional Experimental | ✅ `dec.py` (388 lines) | ❌ Basic | **Adopt** - Sunnypilot DEC is best-in-class |
+| **DLAT** | ✅ Conditional logic | ✅ `nnlc/` Neural Network LC | ❌ Not present | **Adopt** - Sunnypilot's modular approach |
+| **DLON** | ✅ Conditional Experimental | ✅ `dec.py` (388 lines) | ❌ Basic | **Adopt** - Sunnypilot DEC is best-in-class |
 | **MTSC** | ✅ Speed limit filler | ✅ `map_controller.py` | ❌ Not present | **Reference** - Sunnypilot implementation |
 | **ALCC** | ✅ `AlwaysOnLateral` | ✅ MADS | ✅ Basic | ✅ **EOP Complete** - Reference all three |
 
@@ -26,8 +26,8 @@
 | TJA | ~15 | None | Low |
 | VTSC | ~100 | `modelV2` only | Low |
 | ALCC | ~50 | `controlsd` | Medium |
-| DLat | ~200 | `modelV2`, lateral planner | Medium |
-| DLon | ~400 | `modelV2`, longitudinal MPC | Medium |
+| DLAT | ~200 | `modelV2`, lateral planner | Medium |
+| DLON | ~400 | `modelV2`, longitudinal MPC | Medium |
 | MTSC | ~250 | MAPD, GPS | Low |
 | SOC | ~150 | YOLO, stereo | High |
 | RED | ~200 | `modelV2`, `gridd` | High |
@@ -92,14 +92,14 @@
 
 **Goal:** Enable E2E capabilities with robust switching logic
 
-#### P3: DLat (Dynamic Lateral Profile)
+#### P3: DLAT (Dynamic Lateral Profile)
 - **Why:** Enables E2E lateral when beneficial
 - **Reference:** Sunnypilot `nnlc/` directory
 - **Approach:** Heuristic probabilistic switcher (Laneful ↔ Laneless)
 - **File:** `selfdrive/controls/lib/dlat.py`
 - **Doc:** [DLAT.md](./controllers/core/DLAT.md)
 
-#### P4: DLon (Dynamic Longitudinal Profile)
+#### P4: DLON (Dynamic Longitudinal Profile)
 - **Why:** Contextual E2E longitudinal control
 - **Reference:** Sunnypilot `dec.py` (primary), FrogPilot CEM (secondary)
 - **Approach:** State machine with Kalman-filtered triggers
@@ -168,43 +168,47 @@ Reference Fork Analysis
 
 ## 4. Current Status Summary
 
-### Completed (✅)
+### Core Controllers - Completed (✅)
+- **TJA** - Traffic Jam Assist (`longcontrol.py`)
+- **VTSC** - Vision Turn Speed Control (`vtsc.py`)
+- **DLAT** - Dynamic Lateral Profile (`dlat.py`)
+- **DLON** - Dynamic Longitudinal Profile (`dlon.py`)
+- **MTSC** - Map Turn Speed Control (`mtsc.py`)
+- **MSLC** - Map Speed Limit Control (`mslc.py`)
+- **SOC** - Smart Offset Control (`pathd/soc.py`)
+- **RED** - Road Edge Detection (`red.py`)
+- **LCA** - Lane Change Assist (`desire_helper.py`)
+- **ALCC** - Always Lane Centering (`controlsd.py`)
+
+### Core Daemons - Completed (✅)
 - Pipeline architecture (v4l2d, gridd, pathd, modeld)
-- ALCC (Always Lane Centering Control)
+- MAPD - Map Daemon (`system/mapd/`)
+- NAVD - Navigation Daemon (`system/navd/`)
+- TRIPD - Trip Statistics (`selfdrive/tripd/`)
 - BLE services (ELM327, Telemetry)
 - Parameter infrastructure
 
-### Ready for Implementation (🏗️)
-- TJA - Design complete, ready to code
-- VTSC - Design complete, ready to code
-
-### In Design (⏳)
-- DLat - Architecture defined
-- DLon - Architecture defined
-- MTSC - Waiting on MAPD
-- SOC - Architecture defined
-- RED - Architecture defined
+### Enhanced Controllers - Blocked (⏸️)
+- **ELAT** - Requires stereo pipeline completion
+- **ELON** - Requires stereo pipeline completion
+- **AEB** - Requires safety validation
+- **RCD** - Requires SceneSeg integration
 
 ---
 
 ## 5. Next Actions
 
-### Immediate (This Week)
-1. **Implement TJA** - `selfdrive/controls/lib/longcontrol.py` modification
-2. **Unit tests** for TJA ramp formula
-3. **Integration test** - traffic jam scenario
+### Remaining Work
+1. **Unit tests** - Add tests for core controllers
+2. **Integration testing** - Field validation
+3. **Stereo pipeline** - Complete for enhanced controllers
 
-### Short Term (Next 2 Weeks)
-4. **Implement VTSC** - `vtsc.py`
-5. **Field testing** - TJA + VTSC combined
-6. **Documentation** - Update with implementation findings
+### Future (v2.0+)
+4. **ELAT/ELON** - Enhanced lateral/longitudinal with stereo
+5. **AEB** - Autonomous Emergency Braking (requires safety validation)
+6. **RCD** - Road Condition Detection
 
-### Medium Term (Next Month)
-7. **DLat implementation** - state machine and heuristics
-8. **DLon implementation** - DEC adaptation
-9. **MAPD completion** - OSM database integration
-
-See [NEXT_ACTIONS.md](./NEXT_ACTIONS.md) for detailed task breakdown.
+See [IMPLEMENTATION_STATUS.md](./IMPLEMENTATION_STATUS.md) for detailed tracking.
 
 ---
 

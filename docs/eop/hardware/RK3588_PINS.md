@@ -20,6 +20,11 @@ High-speed serial for GNSS and RTK communication.
 | **UART7** | `/dev/ttyS7` | 115200 | U-blox NEO-M8U (GPS/UDR) |
 | **UART2** | `/dev/ttyS2` | 115200 | RTK Correction (Optional) |
 
+**Note:** For RK3576 (Premium platform), see [RK3576_PINS.md](RK3576_PINS.md) which uses:
+- **UART1** (`/dev/ttyS1` on GPIO0) for ZED-F9P-04B RTK GPS
+- **UART0** preserved for debug console
+- EC25 4G modem (USB) for NTRIP corrections
+
 ## 3. I2C Bus Mapping
 | Bus | Address | Sensor | Function |
 |-----|---------|--------|----------|

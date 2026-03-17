@@ -41,4 +41,5 @@ To prevent "fighting" the driver, ALCC implements a torque-based pause:
 | Operational Switch | ✅ Done | `EOPALCCAllowAlways` param. |
 | Soft Override | ✅ Done | Torque-based pausing (1.0 Nm). |
 | Standstill Hold | ✅ Done | `EOPALCCHoldAtStandstill` param. |
+| controlsd Integration | ✅ Done | Lines 126-148 in controlsd.py |
 | Visual Feedback | ✅ Done | UI wheel turns Blue (implemented in `ui`). |

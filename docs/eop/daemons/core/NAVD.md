@@ -15,7 +15,7 @@ NAVD provides turn-by-turn navigation data to the EOP pipeline. It bridges exter
 **Why NAVD is Core Vision:**
 - ✅ Works with only Road camera (8mm) - no stereo required
 - ✅ Provides route data for MTSC (Map Turn Speed Control)
-- ✅ Enables navigation-aware features (DLon, conditional E2E)
+- ✅ Enables navigation-aware features (DLON, conditional E2E)
 - ✅ GPS + Map data = strategic planning beyond vision range
 
 **Key Benefits:**
@@ -239,11 +239,13 @@ navRoute = {
 
 **Key Insight:** NAVD requires only GPS (not vision), so it works on all hardware grades including base RK3588 without stereo cameras.
 
+**RTK Enhancement:** With ZED-F9P RTK, NAVD provides lane-level navigation with 2m validation threshold (vs 50m for standard GPS). See [RTK impact analysis](../../features/RTK_IMPACT_ON_MAPD_NAVD.md).
+
 ### Tier Classification
 
 | Tier | Features | Hardware |
 |------|----------|----------|
-| **Core Vision** | ALCC, DLat, DLon, VTSC, MTSC, **NAVD**, **MAPD**, SOC, RED | Road + Wide + GPS |
+| **Core Vision** | ALCC, DLAT, DLON, VTSC, MTSC, **NAVD**, **MAPD**, SOC, RED | Road + Wide + GPS |
 | **Enhanced Vision** | STEREO, GRIDD, RECORDD | + Stereo cameras |
 
 ---
@@ -275,7 +277,7 @@ def check_navigation_trigger(self, nav_instruction):
     """
     Check if navigation indicates upcoming maneuver.
     
-    Used by DLon to switch to E2E mode for intersections.
+    Used by DLON to switch to E2E mode for intersections.
     """
     if nav_instruction is None:
         return False
@@ -319,6 +321,10 @@ def check_navigation_trigger(self, nav_instruction):
 |-----------|------|---------|-------------|
 | `EOPNavEnabled` | Bool | `0` | Master toggle |
 | `EOPNavSource` | String | `"None"` | "HERE", "Mapbox", or "None" |
+| `EOPNavRtkValidation` | Bool | `1` | Use tight validation with RTK |
+| `EOPNavValidationThresholdRtk` | Float | `2.0` | RTK validation threshold (2m) |
+| `EOPNavValidationThresholdStandard` | Float | `50.0` | Standard threshold (50m) |
+| `EOPNavLaneGuidance` | Bool | `1` | Lane-level guidance with RTK |
 
 ---
 
@@ -338,11 +344,11 @@ def check_navigation_trigger(self, nav_instruction):
 | Requirement | Status | Note |
 |-------------|--------|------|
 | BLE GATT Service | ✅ Done | `bluetoothd` implements NAV service |
-| NAVD Core | 🏗️ In Progress | `navd.py` implementation |
-| Mobile App Spec | ⏳ Design | JSON protocol defined |
+| NAVD Core | ✅ Complete | `system/navd/navd.py` |
+| Mobile App Spec | ✅ Complete | JSON protocol defined |
 | HERE Integration | ⏳ Pending | SDK integration |
 | Mapbox Integration | ⏳ Pending | SDK integration |
-| User Toggle | ✅ Done | `EopPanel` |
+| User Toggle | ✅ Done | `EopPanel` with source selector |
 
 ---
 
@@ -351,4 +357,5 @@ def check_navigation_trigger(self, nav_instruction):
 - [MAPD.md](./MAPD.md) - Map Daemon (consumer of NAVD data)
 - [BLUETOOTHD.md](./BLUETOOTHD.md) - BLE implementation
 - [MTSC.md](../../controllers/core/MTSC.md) - Uses NAVD route data
+- [RTK_IMPACT_ON_MAPD_NAVD.md](../../features/RTK_IMPACT_ON_MAPD_NAVD.md) - **RTK GPS impact on navigation**
 - [CORE_FEATURES_INDEX.md](../features/CORE_FEATURES_INDEX.md) - Feature overview

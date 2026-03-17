@@ -460,7 +460,7 @@ class DLON:
     def __init__(self):
         self.params = Params()
         self.mode = DLONMode.AUTO
-        self.enabled = self.params.get_bool("EOPDLonEnabled")
+        self.enabled = self.params.get_bool("EOPDLONEnabled")
         
         # Mode manager
         self.mode_manager = ModeTransitionManager()
@@ -480,8 +480,8 @@ class DLON:
     def update_params(self):
         """Update parameters periodically."""
         if self.frame % int(1.0 / DT_MDL) == 0:
-            self.enabled = self.params.get_bool("EOPDLonEnabled")
-            mode_str = self.params.get("EOPDLonMode", encoding='utf-8')
+            self.enabled = self.params.get_bool("EOPDLONEnabled")
+            mode_str = self.params.get("EOPDLONMode", encoding='utf-8')
             try:
                 self.mode = DLONMode(mode_str)
             except ValueError:
@@ -623,8 +623,8 @@ class DLON:
 
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
-| `EOPDLonEnabled` | Bool | `0` | Master toggle |
-| `EOPDLonMode` | String | `"Chill"` | Mode: "Chill", "Experimental", "Auto" |
+| `EOPDLONEnabled` | Bool | `0` | Master toggle |
+| `EOPDLONMode` | String | `"Chill"` | Mode: "Chill", "Experimental", "Auto" |
 
 ---
 
@@ -705,7 +705,8 @@ def test_trigger_detection():
 | Design Document | ✅ Complete | This document |
 | State Machine Design | ✅ Complete | Mode transition manager |
 | Filter Design | ✅ Complete | SmoothKalmanFilter |
-| Core Implementation | ⏳ Ready | `dlon.py` |
+| Core Implementation | ✅ Complete | `selfdrive/controls/lib/dlon.py` |
+| Planner Integration | ✅ Complete | longitudinal_planner.py |
 | Unit Tests | ⏳ Pending | Test scenarios defined |
 | Documentation | ✅ Complete | This document |
 
